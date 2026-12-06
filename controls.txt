@@ -39,7 +39,7 @@ HEADER
 
       Init (Clean)
       DEMON      Demon, Hellhound, Possessed, Behind You, The Haunting,
-                 Old Witch, Wendigo
+                 Old Witch, Wendigo, Pure Evil
       LEGION     Legion, Cult Chant, The Entity, The Drowned, The Summoning
       CASTRATO   Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
       HELL SPAWN Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
@@ -48,18 +48,30 @@ HEADER
       Factory presets keep your INPUT knob and leave the SEQUENCER section
       alone, so a stutter pattern you've programmed survives preset browsing.
 
+      Picking the preset that's already showing loads it again, so you can
+      always get back to its own settings after tweaking.
+
   SAVE PRESET...
       Saves every setting (including the SEQUENCER section) under a name
       you type.
       Saving with an existing name asks before replacing it.
 
+  OPEN
+      Opens your user presets folder in Finder (Explorer on Windows),
+      creating it if it isn't there yet. User presets are .possessed files
+      you can back up or share; drop one into this folder and it shows up
+      under USER PRESETS:
+        macOS:   ~/Library/Application Support/Castle Danger/Possessed/Presets/
+        Windows: %APPDATA%\Castle Danger\Possessed\Presets\
+
+      Presets saved by any older version of Possessed load fully: every
+      setting in the file is applied, and controls added since then go back
+      to their defaults. Presets from before the SEQUENCER existed leave
+      your stutter pattern alone.
+
   DELETE
       Deletes the selected user preset (asks first). Greyed out for factory
       presets.
-
-      User presets are .possessed files you can back up or share:
-        macOS:   ~/Library/Application Support/Castle Danger/Possessed/Presets/
-        Windows: %APPDATA%\Castle Danger\Possessed\Presets\
 
   THE EYES
       Glow brighter and widen with your signal level. Just for fun (and fear).

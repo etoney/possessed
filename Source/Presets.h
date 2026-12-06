@@ -50,6 +50,13 @@ inline const std::vector<Preset>& factoryPresets()
                        { "layerPitch", 12 }, { "layerFormant", 6 }, { "layerLevel", 0.2f }, { "distType", 0 }, { "distDrive", 0.3f },
                        { "delayType", 3 }, { "delayMix", 0.15f }, { "delayTime", 430 }, { "delayFeedback", 0.35f },
                        { "reverbMix", 0.3f }, { "reverbSize", 0.7f } } },
+        // Pure Evil (Emil's own preset, first saved in 1.2.0): an octave-down whisper with a demon voice two octaves up,
+        // squeezed through a band-pass and thrown into BACKWARDS ECHO and a long ping-pong. New controls stay at their defaults.
+        { "Pure Evil", "DEMON", { { "outputDb", 6.0f }, { "pitch", -12.2f }, { "formant", -12 }, { "whisper", 1.0f },
+                         { "layerPitch", 24 }, { "layerFormant", -12 }, { "layerLevel", 1.0f },
+                         { "filterType", 2 }, { "cutoff", 2000 }, { "resonance", 0.2f },
+                         { "reverseMix", 1.0f }, { "reverseLength", 1.17f },
+                         { "delayType", 1 }, { "delayMix", 0.32f }, { "delayTime", 350 }, { "delayFeedback", 0.81f } } },
 
         // ---- LEGION: the chanting choir (voices = how many, spread = how far they drift)
         // Legion: modelled on a low Latin demon-chant choir (~90 Hz, dark, ~4.6 s cathedral tail)
