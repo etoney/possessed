@@ -18,6 +18,7 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 | **Reverb** | 8-line FDN reverb (tails up to ~14 s) |
 | **Lo-Fi** | Global, applied to the whole output: **Lo-Fi** narrows the bandwidth, adds wobble and saturation, then crushes the bits and sample rate as you turn it up. **Noise** adds tape hiss and crackle |
 | **In / Out** | Input gain, Dry/Wet, Output, meters |
+| **War Zone** | The voice over a battlefield field radio, with its own **ON** switch. Combat ambience (distant explosions, muffled gunfire, helicopter passes, wind) is mixed under the voice, then 10:1 compression, a 24 dB/oct 450 Hz – 3 kHz band with a +8 dB nasal bell, overdrive and hard clipping, and a squelch gate that chops between words. Keyed by your voice: a push-to-talk click and noise burst land just *before* the first word (it reads ahead into the plugin's latency), carrier static swells under the voice, and a squelch tail ("chhh-k") closes each transmission. **Squelch**, **Crunch**, **Static**, **Combat**, **Dropout** (bad-reception mutes, stutters and garble), **PTT** menu (Click + Tail, Tail Only, Off). Every sound is synthesized in the plugin: no samples |
 
 ## FX rack (bottom row)
 Performance effects for programmed or live mayhem. Each has a glowing **ON** switch. The switches are normal plugin parameters, so you can automate them in your DAW to hit an effect on an exact word or beat. Factory presets leave the FX rack alone, so a pattern you've programmed survives preset browsing. User presets save it.
@@ -34,7 +35,7 @@ Stutter's grid is offset for the plugin's latency, so the cuts land exactly on y
 
 The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation.
 
-**17 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
+**18 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo, War Zone. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
 
 **Your own presets:** dial in a sound and click **Save Preset...**, then type a name. Saved presets show up under **User Presets** in the preset menu (and in the < > arrows) in every project and every DAW. **Delete** removes the selected user preset. They're stored as small `.possessed` files you can back up or share:
 - macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`  (open Finder → Go → Go to Folder…)
@@ -71,4 +72,4 @@ Output goes to `build/Possessed_artefacts/Release/`. See `readme.txt` for instal
 cmake --build build --target possessed_render
 ./build/possessed_render out_dir [your_vocal.wav]
 ```
-This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it.
+This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo.

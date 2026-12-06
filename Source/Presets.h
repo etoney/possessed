@@ -13,7 +13,7 @@ struct Preset { const char* name; std::vector<std::pair<const char*, float>> val
 inline const std::vector<Preset>& factoryPresets()
 {
     // distType: 0 Tube, 1 Fuzz, 2 Bitcrush, 3 Radio, 4 Saturate | filterType: 0 Off, 1 LP, 2 BP, 3 HP
-    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape
+    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape | warZoneOn: 0 off, 1 on | warZonePtt: 0 Click + Tail, 1 Tail Only, 2 Off
     static const std::vector<Preset> p {
         { "Init (Clean)", {} },
         { "Demon", { { "outputDb", -5.5f }, { "pitch", -12 }, { "formant", -5 }, { "layerPitch", -19 }, { "layerFormant", -7 }, { "layerLevel", 0.45f },
@@ -71,6 +71,9 @@ inline const std::vector<Preset>& factoryPresets()
         { "Wendigo", { { "outputDb", -4.0f }, { "pitch", -3 }, { "formant", 4 }, { "rasp", 0.45f }, { "wobble", 0.3f }, { "layerPitch", 12 }, { "layerFormant", 6 },
                        { "layerLevel", 0.2f }, { "distType", 0 }, { "distDrive", 0.3f }, { "delayType", 3 }, { "delayMix", 0.15f },
                        { "delayTime", 430 }, { "delayFeedback", 0.35f }, { "reverbMix", 0.3f }, { "reverbSize", 0.7f } } },
+        // WAR ZONE: a voice on a battlefield field radio (PTT clicks, squelch, static, combat under the voice)
+        { "War Zone", { { "outputDb", -2.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.5f }, { "warZoneCrunch", 0.55f },
+                        { "warZoneStatic", 0.4f }, { "warZoneCombat", 0.5f }, { "warZoneDropout", 0.25f }, { "warZonePtt", 0 } } },
     };
     return p;
 }
@@ -89,10 +92,13 @@ inline void setParam (Params& p, const char* id, float v)
         { "delayMix", &Params::delayMix }, { "delayTime", &Params::delayTime }, { "delayFeedback", &Params::delayFeedback },
         { "reverbMix", &Params::reverbMix }, { "reverbSize", &Params::reverbSize }, { "mix", &Params::mix }, { "outputDb", &Params::outputDb },
         { "lofi", &Params::lofi }, { "lofiNoise", &Params::lofiNoise },
+        { "warZoneOn", &Params::warZoneOn }, { "warZoneSquelch", &Params::warZoneSquelch }, { "warZoneCrunch", &Params::warZoneCrunch },
+        { "warZoneStatic", &Params::warZoneStatic }, { "warZoneCombat", &Params::warZoneCombat }, { "warZoneDropout", &Params::warZoneDropout },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "filterType") == 0) { p.filterType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "delayType") == 0)  { p.delayType = (int) (v + 0.5f); return; }
+    if (std::strcmp (id, "warZonePtt") == 0) { p.warZonePtt = (int) (v + 0.5f); return; }
 }
 } // namespace poss

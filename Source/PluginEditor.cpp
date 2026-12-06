@@ -468,6 +468,17 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     sec ("REVERB",  { makeKnob ("reverbMix", "Mix"), makeKnob ("reverbSize", "Size") });
     sec ("LO-FI",   { makeKnob ("lofi", "Lo-Fi"), makeKnob ("lofiNoise", "Noise") });
 
+    // ---- WAR ZONE: the voice over a battlefield field radio
+    warZoneKnobs = { makeKnob ("warZoneSquelch", "Squelch", true), makeKnob ("warZoneCrunch", "Crunch", true), makeKnob ("warZoneStatic", "Static"),
+                     makeKnob ("warZoneCombat", "Combat"), makeKnob ("warZoneDropout", "Dropout") };
+    warZonePower.setTooltip ("Engage WAR ZONE (automatable)");
+    addAndMakeVisible (warZonePower);
+    warZoneAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "warZoneOn", warZonePower);
+    warZonePttBox.addItemList ({ "Click + Tail", "Tail Only", "Off" }, 1);
+    warZonePttBox.setTooltip ("PTT: push-to-talk click before the first word, squelch tail after the last");
+    addAndMakeVisible (warZonePttBox);
+    warZonePttAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "warZonePtt", warZonePttBox);
+
     // ---- FX rack
     const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "DIVE" };
     const char* fxOn[5] = { "stutterOn", "repeatOn", "tapeOn", "freezeOn", "diveOn" };
@@ -527,7 +538,7 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     distTypeAtt   = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "distType", distTypeBox);
     filterTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "filterType", filterTypeBox);
 
-    setSize (1180, 850);
+    setSize (1180, 912);
     startTimerHz (30);
 }
 
@@ -596,6 +607,7 @@ void PossessedEditor::resized()
     const int gap = 8;
     auto fxRow = r.removeFromBottom (186);
     rackLabelArea = r.removeFromBottom (gap + 14).withTrimmedTop (gap - 2);   // stencilled FX RACK label
+    auto warZoneRow = r.removeFromBottom (128); r.removeFromBottom (gap);
     const int rowH = (r.getHeight() - 2 * gap) / 3;
     auto split = [gap] (juce::Rectangle<int> row, std::vector<float> weights)
     {
@@ -619,6 +631,7 @@ void PossessedEditor::resized()
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (3 + i)], b[(size_t) i]);
     auto c = split (row3, { 2.0f, 2.0f, 3.0f, 2.0f, 2.0f });
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (8 + i)], c[(size_t) i]);
+    layoutWarZone (warZoneRow);
     layoutFxRack (fxRow);
 
     buildBackground();
@@ -634,6 +647,7 @@ void PossessedEditor::buildBackground()
     struct PlateInfo { juce::Rectangle<float> r; juce::String title; bool hot; };
     std::vector<PlateInfo> plates;
     for (auto& s : sections) plates.push_back ({ s.bounds.toFloat(), s.title, s.title == "VOICE" || s.title == "DEMON" || s.title == "LO-FI" });
+    plates.push_back ({ warZoneArea.toFloat(), "WAR ZONE", true });
     for (auto& f : fxSections) plates.push_back ({ f.bounds.toFloat(), f.title, false });
     plates.push_back ({ badgeArea.toFloat(), {}, false });
     const auto stripe = stripeArea.toFloat();
@@ -780,6 +794,42 @@ void PossessedEditor::buildBackground()
                        well.getY() + (float) iy * well.getHeight() + (iy == 0 ? -1.5f : 1.5f), 3.2f);
     }
 
+    // WAR ZONE badge: a rusted field radio handset with its stamped legend
+    {
+        const auto rb = warZoneBadge.toFloat();
+        const float s = rb.getHeight();
+        const float bx = rb.getX(), by = rb.getY();
+        // radio body
+        const juce::Rectangle<float> body (bx + 4, by + s * 0.18f, s * 0.78f, s * 0.78f);
+        g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillRoundedRectangle (body.translated (2.0f, 3.0f), 4.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4b4a30), body.getX(), body.getY(), juce::Colour (0xff1e1e12), body.getX(), body.getBottom(), false));
+        g.fillRoundedRectangle (body, 4.0f);
+        g.setColour (pal::rust.withAlpha (0.7f)); g.drawRoundedRectangle (body, 4.0f, 1.2f);
+        // speaker grille
+        const auto grille = body.reduced (s * 0.09f).withTrimmedTop (s * 0.2f);
+        g.setColour (juce::Colour (0xff0d0c08)); g.fillRoundedRectangle (grille, 2.0f);
+        g.setColour (pal::paintDim.withAlpha (0.35f));
+        for (int i = 1; i < 6; ++i) { const float y = grille.getY() + grille.getHeight() * (float) i / 6.0f; g.drawLine (grille.getX() + 3, y, grille.getRight() - 3, y, 1.4f); }
+        // dial + antenna
+        g.setColour (juce::Colour (0xff8a7a68)); g.fillEllipse (body.getX() + s * 0.08f, body.getY() + s * 0.05f, s * 0.13f, s * 0.13f);
+        g.setColour (juce::Colours::black.withAlpha (0.7f)); g.drawEllipse (body.getX() + s * 0.08f, body.getY() + s * 0.05f, s * 0.13f, s * 0.13f, 1.0f);
+        g.setColour (juce::Colour (0xff6a6458)); g.drawLine (body.getRight() - s * 0.14f, body.getY(), body.getRight() - s * 0.02f, by - s * 0.02f, 3.0f);
+        g.setColour (pal::rustLight.withAlpha (0.8f)); g.fillEllipse (body.getRight() - s * 0.05f, by - s * 0.06f, 6.0f, 6.0f);
+        // stamped legend
+        const float tx = body.getRight() + 14.0f, tw = rb.getRight() - tx;
+        auto c1 = tex::distressedText ("FIELD RADIO", (int) tw, 20, tex::stencil (18.0f), pal::paint, juce::Justification::centredLeft, scale, 0.22f, 1944, 0.14f);
+        auto c2 = tex::distressedText ("CH 09  //  30.00 MHz", (int) tw, 14, tex::plainBold (9.5f), pal::paintDim, juce::Justification::centredLeft, scale, 0.15f, 909, 0.2f);
+        auto c3 = tex::distressedText ("CASTLE DANGER COMMAND", (int) tw, 14, tex::plainBold (9.5f), pal::rustLight, juce::Justification::centredLeft, scale, 0.15f, 3000, 0.2f);
+        g.setOpacity (1.0f);
+        g.drawImage (c1, juce::Rectangle<float> (tx, by + s * 0.12f, tw, 20.0f));
+        g.drawImage (c2, juce::Rectangle<float> (tx, by + s * 0.12f + 22.0f, tw, 14.0f));
+        g.drawImage (c3, juce::Rectangle<float> (tx, by + s * 0.12f + 37.0f, tw, 14.0f));
+        // PTT menu caption, styled like the knob labels
+        const auto pb = warZonePttBox.getBounds().toFloat();
+        g.setColour (pal::paintDim); g.setFont (tex::stencil (13.0f).withExtraKerningFactor (0.1f));
+        g.drawText ("PTT", juce::Rectangle<float> (pb.getX(), pb.getY() - 22.0f, pb.getWidth(), 16.0f), juce::Justification::centred);
+    }
+
     // FX RACK label stencilled on the rust
     {
         auto lbl = tex::distressedText ("FX RACK", 200, 16, tex::stencil (15.0f), pal::signalHot.withAlpha (0.9f), juce::Justification::centredLeft, scale, 0.22f, 31, 0.3f);
@@ -880,10 +930,25 @@ void PossessedEditor::paint (juce::Graphics& g)
         g.setOpacity (1.0f);
     }
 
-    // FX rack plates light up while engaged
-    for (auto& f : fxSections)
+    // WAR ZONE: the TX lamp burns red while the radio is transmitting
+    if (! warZoneLamp.isEmpty())
     {
-        if (! f.power.getToggleState()) continue;
+        const auto lr = warZoneLamp.toFloat();
+        const bool tx = warZoneTxShown;
+        g.setColour (juce::Colours::black.withAlpha (0.7f)); g.fillEllipse (lr.expanded (2.0f));
+        g.setColour (tx ? pal::signalHot : juce::Colour (0xff2a0c08)); g.fillEllipse (lr);
+        if (tx) { g.setColour (pal::signalHot.withAlpha (0.25f)); g.fillEllipse (lr.expanded (5.0f)); }
+        g.setColour (tx ? pal::signalHot : pal::paintDim); g.setFont (tex::stencil (12.0f).withExtraKerningFactor (0.1f));
+        g.drawText ("TX", juce::Rectangle<float> (lr.getRight() + 5, lr.getY() - 3, 24, lr.getHeight() + 6), juce::Justification::centredLeft);
+    }
+
+    // FX rack plates (and WAR ZONE) light up while engaged
+    struct Lit { juce::Rectangle<int> bounds; juce::String title; bool on; };
+    std::vector<Lit> lit { { warZoneArea, "WAR ZONE", warZonePower.getToggleState() } };
+    for (auto& f : fxSections) lit.push_back ({ f.bounds, f.title, f.power.getToggleState() });
+    for (auto& f : lit)
+    {
+        if (! f.on) continue;
         auto rb = f.bounds.toFloat();
         for (int i = 1; i <= 6; ++i)   // glow around the outside of the plate only
         {
@@ -946,6 +1011,11 @@ void PossessedEditor::timerCallback()
     for (int i = 0; i < 16; ++i) steps[(size_t) i].setState (i == cur, i < len, stutOn);
     for (auto& f : fxSections)
         if (f.power.getToggleState() != f.wasOn) { f.wasOn = f.power.getToggleState(); repaint (f.bounds.expanded (16)); }
+    if (warZonePower.getToggleState() != warZoneWasOn) { warZoneWasOn = warZonePower.getToggleState(); repaint (warZoneArea.expanded (16)); }
+    {
+        const bool tx = warZoneWasOn && proc.warZoneTx.load();
+        if (tx != warZoneTxShown) { warZoneTxShown = tx; repaint (warZoneLamp.expanded (10, 8).withTrimmedRight (-30)); }
+    }
     if (! meterArea.isEmpty()) repaint (meterArea);
 }
 
@@ -1247,4 +1317,19 @@ void PossessedEditor::layoutFxRack (juce::Rectangle<int> row)
         }
         else placeKnobs (fxKnobs[i], inner);
     }
+}
+
+void PossessedEditor::layoutWarZone (juce::Rectangle<int> row)
+{
+    warZoneArea = row;
+    warZonePower.setBounds (row.getRight() - 66, row.getY() + 5, 56, 22);
+    warZoneLamp = { warZonePower.getX() - 52, row.getY() + 10, 12, 12 };
+    auto inner = row.reduced (10).withTrimmedTop (20);
+    warZoneBadge = inner.removeFromLeft (270).reduced (6, 4).withTrimmedTop (2);
+    inner.removeFromLeft (10);
+    auto menu = inner.removeFromLeft (130);
+    menu.removeFromTop (16);
+    warZonePttBox.setBounds (menu.withSizeKeepingCentre (menu.getWidth() - 10, 24));
+    inner.removeFromLeft (10);
+    placeKnobs (warZoneKnobs, inner);
 }

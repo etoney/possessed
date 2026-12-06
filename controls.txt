@@ -21,14 +21,14 @@ delay only if you monitor a live microphone through it.
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      17 factory sounds, plus your own saved presets under USER PRESETS.
+      18 factory sounds, plus your own saved presets under USER PRESETS.
       The < and > arrows step through both lists.
 
       Init (Clean)        Demon               Lizzy's Playhouse   The Haunting
       Possessed           Legion              Hellhound           The Entity
       Static From Beyond  Old Witch           Siren of the Dead   Ventriloquist Dummy
       Behind You          The Drowned         Found Footage       Cult Chant
-      Wendigo
+      Wendigo             War Zone
 
       Factory presets keep your INPUT knob and leave the FX RACK alone, so a
       stutter pattern you've programmed survives preset browsing.
@@ -103,6 +103,37 @@ LEGION / REVERSE / DELAY / REVERB / LO-FI
              LO-FI: narrows the sound, adds wobble and saturation, then
              crushes bits and sample rate as you turn it up.
              NOISE: tape hiss and crackle.
+
+
+-------------------------------------------------------------------------------
+WAR ZONE  (the voice over a battlefield field radio)
+-------------------------------------------------------------------------------
+  Has its own glowing ON switch (automatable, saved with presets). When it's
+  on, everything goes out over a cheap, overloaded field radio, and the radio
+  keys itself from your voice:
+    - a push-to-talk click and a burst of white noise just BEFORE your first
+      word (Possessed reads ahead into its own latency to get it there)
+    - carrier static under the voice that swells when you talk
+    - a squelch tail ("chhh-k") the instant you stop
+    - the battle around the radio operator, picked up by the mic and crushed
+      through the same radio as your voice
+  The red TX lamp lights while the radio is transmitting. Between
+  transmissions the radio is silent. Every sound is made inside the plugin.
+
+  PTT (menu)   Click + Tail: click and noise burst at the start, squelch tail
+               at the end. Tail Only: just the tail. Off: no clicks or tails.
+  SQUELCH      How hard the squelch gate chops between words, and how loud
+               you need to be to key the radio. Turn it down if quiet words
+               go missing, up if breaths or room noise key the radio.
+  CRUNCH       Compression, overdrive and hard clipping of the transceiver.
+               High = a handheld overloading when someone yells.
+  STATIC       Carrier hiss and crackle under the voice.
+  COMBAT       Distant explosions, muffled gunfire, helicopter passes and
+               wind, mixed under the voice before the radio. 0 = none.
+  DROPOUT      Bad reception: syllables drop out, stutter or garble at
+               random, and the signal fades. 0 = a clean link.
+
+  Tip: put DELAY or REVERB after it in your DAW for a radio in a bunker.
 
 
 ===============================================================================

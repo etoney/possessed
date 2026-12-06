@@ -106,6 +106,8 @@ struct DelayLine
     int size() const { return mask + 1; }
 };
 
+#include "WarZone.h"   // the WAR ZONE field-radio stage (uses the helpers above)
+
 //==============================================================================
 // Radix-2 complex FFT (unnormalised inverse)
 class FFT
@@ -317,6 +319,9 @@ struct Params
     float reverbMix = 0, reverbSize = 0.6f;
     float lofi = 0, lofiNoise = 0;
     float mix = 1, outputDb = 0;
+    // WAR ZONE: battlefield field radio (see WarZone.h)
+    float warZoneOn = 0, warZoneSquelch = 0.5f, warZoneCrunch = 0.55f, warZoneStatic = 0.4f;
+    float warZoneCombat = 0.5f, warZoneDropout = 0.25f; int warZonePtt = 0; // PTT: 0 Click + Tail, 1 Tail Only, 2 Off
 };
 
 class Engine
@@ -389,7 +394,20 @@ public:
         verbHP.set (sr, 120.0f);
         fx.prepare (sr);
         fx.setLatency (core.getLatency());
+        pullWarZone();
+        warzone.prepare (sr, core.getLatency());
     }
+
+    void pullWarZone()
+    {
+        const auto& p = params;
+        auto& w = warzone.p;
+        w.on = p.warZoneOn > 0.5f; w.squelch = p.warZoneSquelch; w.crunch = p.warZoneCrunch; w.statik = p.warZoneStatic;
+        w.combat = p.warZoneCombat; w.dropout = p.warZoneDropout; w.ptt = p.warZonePtt;
+    }
+
+    // true while the field radio is transmitting (for the editor's TX lamp)
+    bool warZoneKeyed() const { return warzone.isKeyed(); }
 
     void snapSmoothers()
     {
@@ -400,6 +418,7 @@ public:
         sSpread.reset (p.legionSpread); sRev.reset (p.reverseMix); sDelMix.reset (p.delayMix);
         sDelTime.reset (p.delayTime); sDelFb.reset (p.delayFeedback); sVerbMix.reset (p.reverbMix); sLayer.reset (p.layerLevel);
         sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise);
+        pullWarZone(); warzone.snap();
     }
 
     // In-place stereo processing. R may equal L for mono.
@@ -407,6 +426,8 @@ public:
     {
         const auto& p = params;
         fx.updateDive (n);
+        pullWarZone();
+        warzone.processBlockStart();
         core.pitch[0] = semisToRatio (clampf (p.pitch + fx.diveSemis, -36, 36));
         core.pitch[1] = semisToRatio (clampf (p.layerPitch + fx.diveSemis, -36, 36));
         core.formant[0] = semisToRatio (clampf (p.formant, -12, 12));
@@ -651,6 +672,8 @@ public:
             float outR = (dR * tailGate * (1.0f - m) + sR * m) * og;
             // ---------------- FX rack (Freeze, Repeat, Stutter, Tape Stop)
             fx.processSample (outL, outR, i);
+            // ---------------- WAR ZONE: everything goes out over a battlefield field radio
+            warzone.process (monoIn, outL, outR);
             // ---------------- global Lo-Fi (worn-out tape / cheap recorder) + noise
             const float lf = sLofi.next(), nz = sNoise.next();
             if (lf > 1e-4f)
@@ -742,6 +765,7 @@ private:
 
     double sr = 48000;
     SpectralCore core;
+    WarZoneStage warzone;
     float agcIn = 0, agcOut = 0, agcGain = 1, agcCoef = 0.0005f;
     DelayLine dryL, dryR;
     Smooth sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;
