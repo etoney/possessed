@@ -21,14 +21,14 @@ delay only if you monitor a live microphone through it.
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      17 factory sounds, plus your own saved presets under USER PRESETS.
+      19 factory sounds, plus your own saved presets under USER PRESETS.
       The < and > arrows step through both lists.
 
       Init (Clean)        Demon               Lizzy's Playhouse   The Haunting
       Possessed           Legion              Hellhound           The Entity
       Static From Beyond  Old Witch           Siren of the Dead   Ventriloquist Dummy
       Behind You          The Drowned         Found Footage       Cult Chant
-      Wendigo
+      Wendigo             Castrato            Gramophone Seraph
 
       Factory presets keep your INPUT knob and leave the FX RACK alone, so a
       stutter pattern you've programmed survives preset browsing.
@@ -103,6 +103,41 @@ LEGION / REVERSE / DELAY / REVERB / LO-FI
              LO-FI: narrows the sound, adds wobble and saturation, then
              crushes bits and sample rate as you turn it up.
              NOISE: tape hiss and crackle.
+
+-------------------------------------------------------------------------------
+CASTRATO  (an angel on an old Victrola record)
+-------------------------------------------------------------------------------
+Turns the voice into a high, pure, otherworldly singer playing back on a
+scratchy early-1900s gramophone. It was modelled on Alessandro Moreschi's 1904
+"Ave Maria", the only recording of a castrato singer: a narrow horn sound
+centred around 800 Hz, nothing much below 200 Hz or above 4.5 kHz, a few
+clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
+20 dB under the voice, and a slow pitch wander from the turntable.
+
+  ON         Engages Castrato (glows while on). It's a normal plugin
+             parameter, so you can automate it. Castrato settings are saved
+             with presets. Pick the CASTRATO or GRAMOPHONE SERAPH preset for a
+             ready-made sound.
+  SHIFT      -12 to +24 semitones, added to the VOICE and LAYER pitch while
+             Castrato is on. The formants rise about a third as much, so it
+             sounds like a high adult voice, not a chipmunk. +7 to +12 is the
+             castrato range for most male voices; women's voices usually need
+             less (+3 to +5).
+  HALO       The ethereal part: drifting doubled voices that glow like a
+             small choir, plus a shimmer reverb that climbs an octave as it
+             rings around the room the record is playing in.
+  HORN       How narrow and honky the gramophone horn is. Low = a gentle,
+             old-radio tone. High = a tin horn with no bass and no top.
+  SCRATCH    Clicks, pops and the scratch that comes round once per turn.
+  HISS       Shellac surface hiss. It keeps playing between phrases, like a
+             real record.
+  WOW        Turntable wow (the record is a little off-centre) and flutter.
+             Up to about +/- 20 cents of slow pitch wander.
+
+  Tips: Castrato sits after the main voice, the effects and the FX rack, so
+  everything (delay, reverb, stutter) ends up "on the record". Turn HORN,
+  SCRATCH and HISS down for a cleaner angelic voice, or HALO down for a dry,
+  close 1904 sound. Castrato adds no extra latency.
 
 
 ===============================================================================
