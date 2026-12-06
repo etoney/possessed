@@ -112,6 +112,15 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("hellSpawnPoltergeist", "Hell Spawn Poltergeist", 0, 1, 0.6f);
     add ("hellSpawnDark", "Hell Spawn Dark", 0, 1, 0.65f);
     choice ("hellSpawnSwell", "Hell Spawn Swell", { "Lookahead", "Live" }, 0);
+
+    // ---- WAR ZONE: battlefield field radio (added in 1.7.0, kept last so existing automation is untouched)
+    toggle ("warZoneOn", "War Zone On", false);
+    add ("warZoneSquelch", "War Zone Squelch", 0, 1, 0.5f);
+    add ("warZoneCrunch", "War Zone Crunch", 0, 1, 0.55f);
+    add ("warZoneStatic", "War Zone Static", 0, 1, 0.4f);
+    add ("warZoneCombat", "War Zone Combat", 0, 1, 0.5f);
+    add ("warZoneDropout", "War Zone Dropout", 0, 1, 0.25f);
+    choice ("warZonePtt", "War Zone PTT", { "Click + Tail", "Tail Only", "Off" }, 0);
     return { ps.begin(), ps.end() };
 }
 
@@ -199,6 +208,7 @@ void PossessedProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     engine.process (L, R, n);
     if (engine.getLatency() != getLatencySamples()) setLatencySamples (engine.getLatency()); // HELL SPAWN swell mode / on-off changed
     currentStep.store (engine.fx.currentStep);
+    warZoneTx.store (engine.warZoneKeyed());
     outLevel.store (std::max (outLevel.load() * 0.8f, buffer.getMagnitude (0, n)));
 
     for (int ch = 2; ch < buffer.getNumChannels(); ++ch) buffer.clear (ch, 0, n);

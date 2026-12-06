@@ -15,7 +15,8 @@ struct Preset { const char* name; const char* sound; std::vector<std::pair<const
 inline const std::vector<Preset>& factoryPresets()
 {
     // distType: 0 Tube, 1 Fuzz, 2 Bitcrush, 3 Radio, 4 Saturate | filterType: 0 Off, 1 LP, 2 BP, 3 HP
-    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape | castratoOn: 0 off, 1 on
+    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape | castratoOn, hellSpawnOn, warZoneOn: 0 off, 1 on
+    // hellSpawnSwell: 0 Lookahead, 1 Live | warZonePtt: 0 Click + Tail, 1 Tail Only, 2 Off
     static const std::vector<Preset> p {
         { "Init (Clean)", "", {} },
 
@@ -100,6 +101,20 @@ inline const std::vector<Preset>& factoryPresets()
                                    { "filterType", 2 }, { "cutoff", 1700 }, { "resonance", 0.25f }, { "distType", 4 }, { "distDrive", 0.25f }, { "wobble", 0.1f },
                                    { "delayType", 0 }, { "delayMix", 0.12f }, { "delayTime", 90 }, { "delayFeedback", 0.1f },
                                    { "reverbMix", 0.1f }, { "reverbSize", 0.2f } } },
+
+        // ---- WAR ZONE: a voice on a battlefield field radio (PTT clicks, squelch, static, combat under the voice)
+        { "War Zone", "WAR ZONE", { { "outputDb", -2.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.5f }, { "warZoneCrunch", 0.55f },
+                        { "warZoneStatic", 0.4f }, { "warZoneCombat", 0.5f }, { "warZoneDropout", 0.25f }, { "warZonePtt", 0 } } },
+        // the last call from a unit that's being overrun: shouting into a dying handset with the battle right on top of it
+        { "Last Transmission", "WAR ZONE", { { "outputDb", -5.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.55f }, { "warZoneCrunch", 0.75f },
+                                 { "warZoneStatic", 0.5f }, { "warZoneCombat", 0.85f }, { "warZoneDropout", 0.45f }, { "warZonePtt", 0 },
+                                 { "pitch", -1 }, { "rasp", 0.15f }, { "reverbMix", 0.1f }, { "reverbSize", 0.3f } } },
+        // a dead station that still picks up voices: no battle, just static, fading reception and ghostly repeats
+        { "Static From Beyond", "WAR ZONE", { { "outputDb", 3.5f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.4f }, { "warZoneCrunch", 0.4f },
+                                  { "warZoneStatic", 0.8f }, { "warZoneCombat", 0.0f }, { "warZoneDropout", 0.55f }, { "warZonePtt", 1 },
+                                  { "pitch", -3 }, { "formant", -1 }, { "wobble", 0.35f }, { "spirits", 0.2f },
+                                  { "delayType", 3 }, { "delayMix", 0.2f }, { "delayTime", 300 }, { "delayFeedback", 0.35f },
+                                  { "reverbMix", 0.25f }, { "mix", 0.9f } } },
     };
     return p;
 }
@@ -123,11 +138,14 @@ inline void setParam (Params& p, const char* id, float v)
         { "castratoWow", &Params::castratoWow },
         { "hellSpawnOn", &Params::hellSpawnOn }, { "hellSpawnChild", &Params::hellSpawnChild }, { "hellSpawnDemon", &Params::hellSpawnDemon },
         { "hellSpawnAir", &Params::hellSpawnAir }, { "hellSpawnPoltergeist", &Params::hellSpawnPoltergeist }, { "hellSpawnDark", &Params::hellSpawnDark },
+        { "warZoneOn", &Params::warZoneOn }, { "warZoneSquelch", &Params::warZoneSquelch }, { "warZoneCrunch", &Params::warZoneCrunch },
+        { "warZoneStatic", &Params::warZoneStatic }, { "warZoneCombat", &Params::warZoneCombat }, { "warZoneDropout", &Params::warZoneDropout },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "filterType") == 0) { p.filterType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "delayType") == 0)  { p.delayType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "hellSpawnSwell") == 0) { p.hellSpawnSwell = (int) (v + 0.5f); return; }
+    if (std::strcmp (id, "warZonePtt") == 0) { p.warZonePtt = (int) (v + 0.5f); return; }
 }
 } // namespace poss

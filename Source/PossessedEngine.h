@@ -108,6 +108,7 @@ struct DelayLine
 
 #include "Legion.h" // LEGION choir (uses the building blocks above)
 #include "Castrato.h"   // the CASTRATO gramophone stage (uses the helpers above)
+#include "WarZone.h"   // the WAR ZONE field-radio stage (uses the helpers above)
 
 //==============================================================================
 // Radix-2 complex FFT (unnormalised inverse)
@@ -329,6 +330,9 @@ struct Params
     // HELL SPAWN: a possessed child (see HellSpawn.h). Defaults are the sound itself, so ON alone gets you there.
     float hellSpawnOn = 0, hellSpawnChild = 5, hellSpawnDemon = 0.55f, hellSpawnAir = 0.45f, hellSpawnPoltergeist = 0.6f, hellSpawnDark = 0.65f;
     int hellSpawnSwell = 0; // 0 Lookahead (swell before each word, adds latency), 1 Live (no added latency)
+    // WAR ZONE: battlefield field radio (see WarZone.h)
+    float warZoneOn = 0, warZoneSquelch = 0.5f, warZoneCrunch = 0.55f, warZoneStatic = 0.4f;
+    float warZoneCombat = 0.5f, warZoneDropout = 0.25f; int warZonePtt = 0; // PTT: 0 Click + Tail, 1 Tail Only, 2 Off
 };
 
 class Engine
@@ -411,6 +415,8 @@ public:
         fx.setLatency (getLatency());
         pullCastrato();
         castrato.prepare (sr);
+        pullWarZone();
+        warzone.prepare (sr, getLatency());
     }
 
     void pullCastrato()
@@ -420,6 +426,17 @@ public:
         c.on = p.castratoOn > 0.5f; c.shift = p.castratoShift; c.halo = p.castratoHalo; c.horn = p.castratoHorn;
         c.scratch = p.castratoScratch; c.hiss = p.castratoHiss; c.wow = p.castratoWow;
     }
+
+    void pullWarZone()
+    {
+        const auto& p = params;
+        auto& w = warzone.p;
+        w.on = p.warZoneOn > 0.5f; w.squelch = p.warZoneSquelch; w.crunch = p.warZoneCrunch; w.statik = p.warZoneStatic;
+        w.combat = p.warZoneCombat; w.dropout = p.warZoneDropout; w.ptt = p.warZonePtt;
+    }
+
+    // true while the field radio is transmitting (for the editor's TX lamp)
+    bool warZoneKeyed() const { return warzone.isKeyed(); }
 
     void snapSmoothers()
     {
@@ -433,6 +450,7 @@ public:
         pullCastrato(); castrato.snap();
         hellEng = p.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
         sAir.reset (p.hellSpawnAir * hellEng); sSwell.reset (p.hellSpawnPoltergeist * hellEng);
+        pullWarZone(); warzone.snap();
     }
 
     // In-place stereo processing. R may equal L for mono.
@@ -440,6 +458,8 @@ public:
     {
         const auto& p = params;
         fx.updateDive (n);
+        pullWarZone();
+        warzone.processBlockStart();
         pullCastrato();
         castrato.processBlockStart();
         // Castrato lifts the whole voice (both spectral voices); the formants rise a little less than the pitch,
@@ -468,7 +488,7 @@ public:
         float hellRingAmt = 0.0f, hellGlue = 0.0f;
         {
             const int la = hell.extraLatency (hellLookaheadWanted());
-            if (la != lookahead) { lookahead = la; laL.clear(); laR.clear(); fx.setLatency (getLatency()); }
+            if (la != lookahead) { lookahead = la; laL.clear(); laR.clear(); fx.setLatency (getLatency()); warzone.setLatency (getLatency()); }
             const float polt = clampf (p.hellSpawnPoltergeist, 0, 1);
             sAir.t = clampf (p.hellSpawnAir, 0, 1) * hellEng; sSwell.t = polt * hellEng;
             const float dk = clampf (p.hellSpawnDark, 0, 1) * hellEng;
@@ -744,6 +764,8 @@ public:
             float outR = (dR * tailGate * (1.0f - m) + sR * m) * og;
             // ---------------- FX rack (Freeze, Repeat, Stutter, Tape Stop)
             fx.processSample (outL, outR, i);
+            // ---------------- WAR ZONE: everything goes out over a battlefield field radio
+            warzone.process (monoIn, outL, outR);
             // ---------------- CASTRATO: the whole thing played back on an old gramophone, with its halo
             castrato.process (outL, outR);
             // ---------------- global Lo-Fi (worn-out tape / cheap recorder) + noise
@@ -838,6 +860,7 @@ private:
     double sr = 48000;
     SpectralCore core;
     CastratoStage castrato;
+    WarZoneStage warzone;
     float agcIn = 0, agcOut = 0, agcGain = 1, agcCoef = 0.0005f;
     DelayLine dryL, dryR;
     Smooth sSpirits, sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;

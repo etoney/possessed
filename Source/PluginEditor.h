@@ -157,6 +157,12 @@ private:
 
     // the three stencilled section bands: SOUNDS, EFFECTS, SEQUENCER
     std::array<juce::Rectangle<int>, 3> bandAreas;
+
+    // WAR ZONE extras: its push-to-talk menu and the TX lamp in its title bar (lit while the radio transmits)
+    juce::ComboBox warZonePttBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> warZonePttAtt;
+    juce::Rectangle<int> warZoneLamp;
+    bool warZoneTxShown = false;
     void layoutFxRack (juce::Rectangle<int> row);
     void placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<int> area);
     float flicker = 0.0f, inMeter = 0.0f, outMeter = 0.0f;

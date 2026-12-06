@@ -45,6 +45,7 @@ public:
     juce::String getCurrentPresetName() const { return currentPresetName; }
     std::atomic<int> presetVersion { 0 }; // bumped whenever a preset is loaded or saved
     std::atomic<int> currentStep { -1 };  // stutter playhead, for the UI
+    std::atomic<bool> warZoneTx { false }; // WAR ZONE radio is keyed (transmitting), for the TX lamp
     static bool isFxParam (const juce::String& id); // FX rack params are kept when loading factory presets
 
 private:

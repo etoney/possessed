@@ -473,6 +473,15 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
         hellSpawnSwellAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "hellSpawnSwell", hellSpawnSwellBox);
         hs->combo = &hellSpawnSwellBox;
     }
+    {
+        auto* wz = addSound ("WAR ZONE", "warZoneOn", { makeKnob ("warZoneSquelch", "Squelch", true), makeKnob ("warZoneCrunch", "Crunch", true), makeKnob ("warZoneStatic", "Static"),
+                                                      makeKnob ("warZoneCombat", "Combat"), makeKnob ("warZoneDropout", "Dropout") });
+        warZonePttBox.addItemList ({ "Click + Tail", "Tail Only", "Off" }, 1);
+        warZonePttBox.setTooltip ("PTT: push-to-talk click before the first word, squelch tail after the last");
+        addAndMakeVisible (warZonePttBox);
+        warZonePttAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "warZonePtt", warZonePttBox);
+        wz->combo = &warZonePttBox;
+    }
 
     // ---- EFFECTS (middle): shape the voice, then colour it and put it in a space
     sec ("VOICE",   { makeKnob ("pitch", "Pitch"), makeKnob ("formant", "Formant"), makeKnob ("whisper", "Whisper") });
@@ -965,6 +974,18 @@ void PossessedEditor::paint (juce::Graphics& g)
         g.setColour (pal::signalHot); g.setFont (tex::stencil (15.0f).withExtraKerningFactor (0.12f));
         g.drawText (f.title, juce::Rectangle<float> (rb.getX() + 14, rb.getY() + 4, rb.getWidth() - 40, 18.0f), juce::Justification::centredLeft);
     }
+
+    // WAR ZONE: the TX lamp burns red while the radio is transmitting
+    if (! warZoneLamp.isEmpty())
+    {
+        const auto lr = warZoneLamp.toFloat();
+        const bool tx = warZoneTxShown;
+        g.setColour (juce::Colours::black.withAlpha (0.7f)); g.fillEllipse (lr.expanded (2.0f));
+        g.setColour (tx ? pal::signalHot : juce::Colour (0xff2a0c08)); g.fillEllipse (lr);
+        if (tx) { g.setColour (pal::signalHot.withAlpha (0.25f)); g.fillEllipse (lr.expanded (5.0f)); }
+        g.setColour (tx ? pal::signalHot : pal::paintDim); g.setFont (tex::stencil (12.0f).withExtraKerningFactor (0.1f));
+        g.drawText ("TX", juce::Rectangle<float> (lr.getRight() + 5, lr.getY() - 3, 24, lr.getHeight() + 6), juce::Justification::centredLeft);
+    }
 }
 
 void PossessedEditor::paintOverChildren (juce::Graphics& g)
@@ -1017,6 +1038,10 @@ void PossessedEditor::timerCallback()
         if (f.power.getToggleState() != f.wasOn) { f.wasOn = f.power.getToggleState(); repaint (f.bounds.expanded (16)); }
     for (auto& sp : soundPlates)
         if (sp->engaged() != sp->wasOn) { sp->wasOn = sp->engaged(); repaint (sp->bounds.expanded (16)); }
+    {
+        const bool tx = proc.apvts.getRawParameterValue ("warZoneOn")->load() > 0.5f && proc.warZoneTx.load();
+        if (tx != warZoneTxShown) { warZoneTxShown = tx; repaint (warZoneLamp.expanded (10, 8).withTrimmedRight (-30)); }
+    }
     if (! meterArea.isEmpty()) repaint (meterArea);
 }
 
@@ -1360,6 +1385,7 @@ void PossessedEditor::layoutSound (SoundPlate& sp, juce::Rectangle<int> area)
     if (sp.power != nullptr) sp.power->setBounds (area.getRight() - 66, area.getY() + 5, 56, 22);
     if (sp.combo != nullptr)
         sp.combo->setBounds (area.getRight() - (sp.power != nullptr ? 66 : 0) - 112, area.getY() + 5, 100, 22);
+    if (sp.title == "WAR ZONE" && sp.combo != nullptr) warZoneLamp = { sp.combo->getX() - 46, area.getY() + 10, 12, 12 };
     auto inner = area.reduced (10, 5).withTrimmedTop (19);
     sp.badge = {};
     if (sp.title == "CASTRATO") { sp.badge = inner.removeFromLeft (150).reduced (4, 2); inner.removeFromLeft (4); }
