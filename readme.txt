@@ -42,7 +42,6 @@ CONTENTS
      folder holding something like:
          VST3/Possessed.vst3
          AU/Possessed.component        (macOS build only)
-         Standalone/Possessed.app      (macOS) or Possessed.exe (Windows)
 
      If you've downloaded more than once, your browser may have named the newer
      file "Possessed-macOS (1).zip". Make sure you unzip the NEWEST one.
@@ -236,6 +235,17 @@ You can put VST3 plugins in subfolders, for example by company:
 -------------------------------------------------------------------------------
 Windows has no AU format. Use Possessed.vst3.
 
+  EASIEST: use the installer.
+      1. Download Possessed-v<version>-Windows-installer.exe and double-click it.
+      2. It isn't code-signed, so Windows SmartScreen may say "Windows
+         protected your PC". Click "More info" > "Run anyway".
+      3. Approve the administrator prompt and click through. It puts
+         Possessed.vst3 in C:\Program Files\Common Files\VST3\ (replacing
+         an older copy there) and the guides in
+         C:\Program Files\Castle Danger Music Company\Guides\.
+      Then skip to section 9. The rest of this section is for installing
+      by hand from the .zip.
+
   Standard location:
       C:\Program Files\Common Files\VST3\
 
@@ -260,7 +270,7 @@ Windows has no AU format. Use Possessed.vst3.
   Unsigned plugins on Windows:
       - If the download was blocked: right-click the .zip BEFORE unzipping,
         choose Properties, tick "Unblock" at the bottom, click OK, then unzip.
-      - If SmartScreen warns when opening the Standalone .exe, click
+      - If SmartScreen warns when opening the installer .exe, click
         "More info" > "Run anyway".
 
 
@@ -325,7 +335,11 @@ unless you clear things out:
       rm -rf ~/Library/Audio/Plug-Ins/Components/Possessed.component
       (If you used a subfolder, remove it from there instead.)
 
-  Windows:
+  Windows, if you used the installer:
+      Settings > Apps > Installed apps > "Castle Danger Music Company
+      Possessed" > Uninstall.
+
+  Windows, if you installed by hand:
       Delete C:\Program Files\Common Files\VST3\Possessed.vst3
       (approve the administrator prompt).
 

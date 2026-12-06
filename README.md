@@ -1,6 +1,6 @@
 # Possessed: Pure Vocal Destruction
 
-A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with JUCE). It turns a recorded vocal into demons, possessed children, ghosts and worse. Put it on a vocal track, pick a preset, then shape it like a synth.
+A Castle Danger Music Company insert effect (VST3 / AU, built with JUCE). It turns a recorded vocal into demons, possessed children, ghosts and worse. Put it on a vocal track, pick a preset, then shape it like a synth.
 
 ## Layout
 The plugin is laid out in three labelled sections, top to bottom. Hover any control for a one-line explanation.
@@ -70,17 +70,25 @@ Possessed has its own installer, separate from the Castle Danger Mix System inst
 next to the zip on the `downloads-macos` branch. To build it yourself after a Release build: `bash installer/mac/build.sh`.
 
 What it installs: `Possessed.vst3` to `/Library/Audio/Plug-Ins/VST3`, `Possessed.component` to `/Library/Audio/Plug-Ins/Components`,
-and the guides to `/Applications/Castle Danger Music Company/Guides`. The standalone app is not in the installer (it stays in the zip). It clears the
+and the guides to `/Applications/Castle Danger Music Company/Guides`. There is no standalone app. It clears the
 quarantine flag, resets the Audio Unit cache, and moves a hand-installed copy in `~/Library/Audio/Plug-Ins` aside so the DAW
 doesn't see two. It is unsigned until the Apple Developer ID secrets (the same ones the Mix System installer uses) are added
 to this repo, so the first open needs **System Settings > Privacy & Security > Open Anyway**.
+
+## Installer (Windows)
+CI also builds an unsigned `Possessed-v<version>-Windows-installer.exe` (Inno Setup, script in `installer/windows/`) on every
+push to `main`, installs and uninstalls it on the Windows runner to check it, and publishes it next to the zip on the
+`downloads-windows` branch. It puts `Possessed.vst3` in `C:\Program Files\Common Files\VST3` (replacing an older copy there)
+and the guides in `C:\Program Files\Castle Danger Music Company\Guides`, with an uninstaller under Settings > Apps.
+It isn't code-signed, so SmartScreen asks for **More info > Run anyway** the first time.
+To build it yourself after a Release build on Windows: `pwsh installer/windows/build.ps1` (needs Inno Setup 6).
 
 ## Building
 Requirements: CMake 3.22+, Git, and a C++17 compiler (Xcode on macOS, Visual Studio 2022 on Windows). JUCE is downloaded automatically.
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release --target Possessed_VST3 Possessed_Standalone   # add Possessed_AU on macOS
+cmake --build build --config Release --target Possessed_VST3   # add Possessed_AU on macOS
 ```
 Output goes to `build/Possessed_artefacts/Release/`. See `readme.txt` for installing by hand.
 

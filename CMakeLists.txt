@@ -20,7 +20,7 @@ juce_add_plugin(Possessed
     BUNDLE_ID com.castledanger.possessed
     PLUGIN_MANUFACTURER_CODE Cdgr
     PLUGIN_CODE Pss1
-    FORMATS VST3 AU Standalone
+    FORMATS VST3 AU
     IS_SYNTH FALSE
     NEEDS_MIDI_INPUT FALSE
     NEEDS_MIDI_OUTPUT FALSE
