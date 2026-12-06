@@ -7,7 +7,7 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 |---|---|
 | **Voice** | Phase-vocoder **Pitch** shift (±24 st) with independent **Formant** shift (±12 st, cepstral envelope). Low formants give a huge throat, high formants give a small child. **Whisper** scrambles the phase so the voice turns into a breathy, pitchless whisper |
 | **Layer** | A second voice from the same analysis, with its own pitch, formant and level. Use it for a demon an octave below or a ghost an octave above |
-| **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation |
+| **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation. **Spirits**: a 12-band noise vocoder turns the voice into a whisper that keeps the words, then six muttering spirits (drifting delays 70–860 ms, random swells, panned wide, dark feedback for a lingering tail) scatter it around you |
 | **Ring Mod** | Metallic, inhuman sidebands (5 Hz – 2 kHz) |
 | **Distort** | Tube, Fuzz, Bitcrush, Radio (band-limited, clipped, crackling), or Saturate (warm tape-style grit that keeps the words clear) |
 | **Filter** | Low-, band- or high-pass resonant filter |

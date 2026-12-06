@@ -16,10 +16,13 @@ inline const std::vector<Preset>& factoryPresets()
     // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape
     static const std::vector<Preset> p {
         { "Init (Clean)", {} },
-        { "Demon", { { "outputDb", -5.5f }, { "pitch", -12 }, { "formant", -5 }, { "layerPitch", -19 }, { "layerFormant", -7 }, { "layerLevel", 0.45f },
-                     { "growl", 0.6f }, { "rasp", 0.3f }, { "distType", 4 }, { "distDrive", 0.45f },
-                     { "filterType", 1 }, { "cutoff", 7000 }, { "resonance", 0.1f },
-                     { "legion", 0.15f }, { "legionSpread", 0.3f }, { "reverbMix", 0.18f }, { "reverbSize", 0.45f } } },
+        // Demon: voiced on a demon-spirit reference (breathy, pitch smeared by whispering, muttering voices
+        // panned wide, a low rumble underneath and a long fading tail)
+        { "Demon", { { "outputDb", -3.1f }, { "pitch", -10 }, { "formant", -5 }, { "whisper", 0.15f },
+                     { "layerPitch", -19 }, { "layerFormant", -7 }, { "layerLevel", 0.35f },
+                     { "growl", 0.45f }, { "rasp", 0.35f }, { "spirits", 0.7f }, { "distType", 4 }, { "distDrive", 0.35f },
+                     { "filterType", 1 }, { "cutoff", 7500 }, { "resonance", 0.1f },
+                     { "reverbMix", 0.3f }, { "reverbSize", 0.75f } } },
         { "Lizzy's Playhouse", { { "outputDb", 0.0f }, { "pitch", 11 }, { "formant", 6.5f }, { "layerPitch", 22 }, { "layerFormant", 8 }, { "layerLevel", 0.12f },
                                  { "wobble", 0.2f }, { "reverseMix", 0.12f }, { "reverseLength", 0.5f }, { "distType", 4 }, { "distDrive", 0.2f },
                                  { "delayType", 3 }, { "delayMix", 0.14f }, { "delayTime", 380 }, { "delayFeedback", 0.3f },
@@ -82,7 +85,7 @@ inline void setParam (Params& p, const char* id, float v)
     static const E floats[] = {
         { "inputDb", &Params::inputDb }, { "pitch", &Params::pitch }, { "formant", &Params::formant }, { "whisper", &Params::whisper },
         { "layerPitch", &Params::layerPitch }, { "layerFormant", &Params::layerFormant }, { "layerLevel", &Params::layerLevel },
-        { "growl", &Params::growl }, { "rasp", &Params::rasp }, { "ringMix", &Params::ringMix }, { "ringFreq", &Params::ringFreq },
+        { "growl", &Params::growl }, { "rasp", &Params::rasp }, { "spirits", &Params::spirits }, { "ringMix", &Params::ringMix }, { "ringFreq", &Params::ringFreq },
         { "distDrive", &Params::distDrive }, { "cutoff", &Params::cutoff }, { "resonance", &Params::resonance },
         { "wobble", &Params::wobble }, { "legion", &Params::legion }, { "legionSpread", &Params::legionSpread },
         { "reverseMix", &Params::reverseMix }, { "reverseLength", &Params::reverseLength },
