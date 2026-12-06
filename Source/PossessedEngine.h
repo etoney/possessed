@@ -306,6 +306,7 @@ private:
 
 #include "DemonSpirits.h" // DEMON > SPIRITS (uses the building blocks above)
 #include "HellSpawn.h" // HELL SPAWN (uses the building blocks above)
+#include "ConvReverb.h" // REVERB rooms + true reverse reverb (uses the building blocks above)
 
 //==============================================================================
 struct Params
@@ -322,6 +323,8 @@ struct Params
     float reverseMix = 0, reverseLength = 0.5f;
     float delayMix = 0, delayTime = 350, delayFeedback = 0.4f; int delayType = 1; // Digital, Ping-Pong, Analog, Tape
     float reverbMix = 0, reverbSize = 0.6f;
+    int reverbType = 0;        // 0 Classic (FDN), 1 Cathedral, 2 Crypt, 3 Iron Plate, 4 Sewer Pipe, 5 Coffin (convolution)
+    float reverbReverse = 0;   // > 0.5: true reverse reverb (adds ConvReverb::kReverseLookSec of latency)
     float lofi = 0, lofiNoise = 0;
     float mix = 1, outputDb = 0;
     // CASTRATO: old gramophone record + ethereal pitch-up (see Castrato.h)
@@ -341,7 +344,7 @@ public:
     Params params;
     FxRack fx; // performance effects (fx.p holds their settings)
 
-    // Spectral core frame, plus HELL SPAWN's lookahead while it's switched on
+    // Spectral core frame, plus the lookahead while HELL SPAWN's swell or the REVERSE reverb needs it
     int getLatency() const { return core.getLatency() + lookahead; }
 
     void prepare (double sampleRate, int /*maxBlock*/)
@@ -349,7 +352,7 @@ public:
         sr = sampleRate;
         core.prepare (sr);
         const int lat = core.getLatency();
-        dryL.prepare (lat + HellSpawn::lookaheadSamples (sr) + 8); dryR.prepare (lat + HellSpawn::lookaheadSamples (sr) + 8);
+        dryL.prepare (lat + maxLookahead() + 8); dryR.prepare (lat + maxLookahead() + 8);
         agcCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.12)); agcIn = agcOut = 0; agcGain = 1;
 
         for (auto* s : { &sIn, &sOut, &sMix, &sGrowl, &sRasp, &sRing, &sDrive, &sCut, &sRes, &sWob,
@@ -405,10 +408,12 @@ public:
         verbPre.prepare ((int) (sr * 0.05));
         verbHP.set (sr, 120.0f);
         hell.prepare (sr);
-        const int la = HellSpawn::lookaheadSamples (sr);
-        laL.prepare (la + 8); laR.prepare (la + 8);
+        conv.prepare (sr);
+        revHP.set (sr, 140.0f);
+        const int la = maxLookahead();
+        laL.prepare (la + 8); laR.prepare (la + 8); swDelL.prepare (la + 8); swDelR.prepare (la + 8);
         hellEng = params.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
-        lookahead = hell.extraLatency (hellLookaheadWanted());
+        lookahead = wantedLookahead();
         for (auto* s : { &sAir, &sSwell }) s->setup (sr, 30.0f);
         darkDamp = -1.0f; hellRingPh = 0.0f;
         fx.prepare (sr);
@@ -487,12 +492,12 @@ public:
         // ---- HELL SPAWN per block: lookahead mode, swell shape, darker tails
         float hellRingAmt = 0.0f, hellGlue = 0.0f;
         {
-            const int la = hell.extraLatency (hellLookaheadWanted());
+            const int la = wantedLookahead();
             if (la != lookahead) { lookahead = la; laL.clear(); laR.clear(); fx.setLatency (getLatency()); warzone.setLatency (getLatency()); }
             const float polt = clampf (p.hellSpawnPoltergeist, 0, 1);
             sAir.t = clampf (p.hellSpawnAir, 0, 1) * hellEng; sSwell.t = polt * hellEng;
             const float dk = clampf (p.hellSpawnDark, 0, 1) * hellEng;
-            hell.setSwell (0.25f + 0.3f * polt, lookahead > 0, dk); // more poltergeist = a bigger AND longer intake
+            hell.setSwell (0.25f + 0.3f * polt, hellLookaheadWanted(), dk); // more poltergeist = a bigger AND longer intake
             hellRingAmt = 0.4f * clampf (p.hellSpawnDemon, 0, 1) * hellEng; // metallic growl, rides on the demon
             hellGlue = 0.7f * hellEng;                                       // light tape saturation glue
             // DARK rolls the reverb and delay tails off: 6 kHz (untouched) down to ~2.5 kHz
@@ -509,6 +514,13 @@ public:
         const float ringInc = kTwoPi * clampf (p.ringFreq, 1.0f, 5000.0f) / (float) sr;
         const float revLen = clampf (p.reverseLength, 0.1f, 1.5f) * (float) sr;
         const float revInc = 1.0f / revLen;
+        // ---- REVERB: Classic FDN, or a convolution room; REVERSE swaps in the room's reversed response
+        const bool revOn = p.reverbReverse > 0.5f;
+        const int vType = p.reverbType < 0 ? 0 : (p.reverbType > 5 ? 5 : p.reverbType);
+        const bool useConv = revOn || vType > 0;
+        if (useConv) conv.setup (vType > 0 ? vType : (int) ConvReverb::Cathedral, revOn, p.reverbSize);
+        // HELL SPAWN's swell is built for its own lookahead; if REVERSE stretched the lookahead further, delay the swell to match
+        const int swellDelay = lookahead - hell.extraLatency (hellLookaheadWanted());
         // reverb decay from size: RT60 ~ 0.6 s .. 14 s
         const float rt60 = 0.6f * std::pow (23.0f, clampf (p.reverbSize, 0, 1));
         const float sizeScale = 0.55f + 1.5f * clampf (p.reverbSize, 0, 1);
@@ -663,11 +675,15 @@ public:
 
             sL += spL; sR += spR; // DEMON > SPIRITS
             // ---------------- HELL SPAWN: air layer around the head, poltergeist swell, lookahead delay
-            float swL = 0.0f, swR = 0.0f;
+            float swL = 0.0f, swR = 0.0f, rvL = 0.0f, rvR = 0.0f;
             {
                 float aL, aR; hell.air (wCore, sAir.next(), aL, aR);
                 hell.swell (0.5f * (sL + sR), sSwell.next(), swL, swR); // sees the voice LOOKAHEAD early
+                swDelL.push (swL); swDelR.push (swR);
+                if (swellDelay > 0) { swL = swDelL.read ((float) swellDelay + 1.0f); swR = swDelR.read ((float) swellDelay + 1.0f); }
                 sL += aL; sR += aR;
+                // REVERSE reverb: also hears the voice LOOKAHEAD early, so its swell peaks as each word lands
+                if (useConv && revOn) conv.process (revHP.hp (0.5f * (sL + sR)), rvL, rvR, sVerbMix.v > 1e-4f);
                 laL.push (sL); laR.push (sR);
                 if (lookahead > 0) { sL = laL.read ((float) lookahead + 1.0f); sR = laR.read ((float) lookahead + 1.0f); }
             }
@@ -728,12 +744,24 @@ public:
                 sL += tL * dm; sR += tR * dm;
             }
 
-            // ---------------- FDN reverb
+            // ---------------- reverb: Classic FDN, a convolution room, or the REVERSE swell (computed above)
             {
                 const float vm = sVerbMix.next();
                 const float vIn = verbHP.hp (0.5f * (sL + sR));
-                verbPre.push (darkDamp < 5999.0f ? verbDarkLP.lp (vIn) : vIn);
-                if (vm > 1e-4f || verbActive > 0)
+                const float vInD = darkDamp < 5999.0f ? verbDarkLP.lp (vIn) : vIn;
+                verbPre.push (vInD);
+                if (useConv)
+                {
+                    float wL = rvL, wR = rvR;
+                    if (! revOn) conv.process (vInD, wL, wR, vm > 1e-4f);
+                    if (vm > 1e-4f || conv.ringing())
+                    {
+                        sL = sL * (1.0f - 0.35f * vm) + wL * vm * 1.2f;
+                        sR = sR * (1.0f - 0.35f * vm) + wR * vm * 1.2f;
+                    }
+                    verbActive = 0;
+                }
+                else if (vm > 1e-4f || verbActive > 0)
                 {
                     const float inV = verbPre.read ((float) sr * 0.02f);
                     std::array<float, 8> o;
@@ -876,6 +904,12 @@ private:
     // HELL SPAWN
     HellSpawn hell; DelayLine laL, laR; int lookahead = 0; Smooth sAir, sSwell; float darkDamp = -1.0f, hellEng = 0.0f, hellRingPh = 0.0f; OnePole verbDarkLP;
     bool hellLookaheadWanted() const { return params.hellSpawnOn > 0.5f && params.hellSpawnSwell == 0; }
+    int maxLookahead() const { return std::max (HellSpawn::lookaheadSamples (sr), ConvReverb::reverseLookSamples (sr)); }
+    int wantedLookahead() const
+    {
+        return std::max (hell.extraLatency (hellLookaheadWanted()), params.reverbReverse > 0.5f ? conv.reverseLatency() : 0);
+    }
+    ConvReverb conv; OnePole revHP; DelayLine swDelL, swDelR;
 
     // growl
     SVF trackLP, trackLP2, subLP, sub2LP;

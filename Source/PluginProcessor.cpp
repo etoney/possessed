@@ -121,6 +121,10 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("warZoneCombat", "War Zone Combat", 0, 1, 0.5f);
     add ("warZoneDropout", "War Zone Dropout", 0, 1, 0.25f);
     choice ("warZonePtt", "War Zone PTT", { "Click + Tail", "Tail Only", "Off" }, 0);
+
+    // ---- REVERB rooms + reverse reverb (added in 1.8.0, appended last; the defaults keep the old Classic reverb)
+    choice ("reverbType", "Reverb Type", { "Classic", "Cathedral", "Crypt", "Iron Plate", "Sewer Pipe", "Coffin" }, 0);
+    toggle ("reverbReverse", "Reverb Reverse", false);
     return { ps.begin(), ps.end() };
 }
 

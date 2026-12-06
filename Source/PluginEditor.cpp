@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "Presets.h"
+#include <map>
 
 namespace pal
 {
@@ -485,19 +486,19 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 
     // ---- EFFECTS (middle): shape the voice, then colour it and put it in a space
     sec ("VOICE",   { makeKnob ("pitch", "Pitch"), makeKnob ("formant", "Formant"), makeKnob ("whisper", "Whisper") });
-    sec ("LAYER",   { makeKnob ("layerPitch", "Pitch"), makeKnob ("layerFormant", "Formant"), makeKnob ("layerLevel", "Level") });
+    sec ("SECOND VOICE", { makeKnob ("layerPitch", "Pitch"), makeKnob ("layerFormant", "Formant"), makeKnob ("layerLevel", "Level") });
     sec ("RING MOD", { makeKnob ("ringMix", "Mix"), makeKnob ("ringFreq", "Freq") });
     sec ("DISTORT", { makeKnob ("distDrive", "Drive") }, &distTypeBox);
     sec ("FILTER",  { makeKnob ("cutoff", "Cutoff"), makeKnob ("resonance", "Reso") }, &filterTypeBox);
     sec ("WOBBLE",  { makeKnob ("wobble", "Warble") });
-    sec ("REVERSE", { makeKnob ("reverseMix", "Mix"), makeKnob ("reverseLength", "Length") });
+    sec ("BACKWARDS ECHO", { makeKnob ("reverseMix", "Mix"), makeKnob ("reverseLength", "Length") });
     sec ("DELAY",   { makeKnob ("delayMix", "Mix"), makeKnob ("delayTime", "Time"), makeKnob ("delayFeedback", "Feedback") }, &delayTypeBox);
-    sec ("REVERB",  { makeKnob ("reverbMix", "Mix"), makeKnob ("reverbSize", "Size") });
-    sec ("LO-FI",   { makeKnob ("lofi", "Lo-Fi"), makeKnob ("lofiNoise", "Noise") });
+    sec ("REVERB",  { makeKnob ("reverbMix", "Mix"), makeKnob ("reverbSize", "Size") }, &reverbTypeBox);
+    sec ("LO-FI",   { makeKnob ("lofi", "Degrade"), makeKnob ("lofiNoise", "Noise") });
     sec ("IN / OUT", { makeKnob ("inputDb", "Input"), makeKnob ("mix", "Dry/Wet"), makeKnob ("outputDb", "Output") });
 
     // ---- FX rack
-    const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "DIVE" };
+    const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "PITCH DIVE" };
     const char* fxOn[5] = { "stutterOn", "repeatOn", "tapeOn", "freezeOn", "diveOn" };
     for (size_t i = 0; i < 5; ++i)
     {
@@ -548,6 +549,19 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 
     distTypeBox.addItemList ({ "Tube", "Fuzz", "Bitcrush", "Radio", "Saturate" }, 1);
     delayTypeBox.addItemList ({ "Digital", "Ping-Pong", "Analog", "Tape" }, 1);
+    // REVERB: room menu (Classic = the original algorithmic reverb) and the REVERSE switch
+    reverbTypeBox.addItemList ({ "Classic", "Cathedral", "Crypt", "Iron Plate", "Sewer Pipe", "Coffin" }, 1);
+    reverbTypeBox.setTooltip ("The room. Classic is the original reverb; the others are convolution rooms: Cathedral (huge, dark stone), "
+                              "Crypt (small stone vault), Iron Plate (bright steel plate), Sewer Pipe (metal tunnel, flutter echoes), Coffin (tiny wooden box)");
+    addAndMakeVisible (reverbTypeBox);
+    reverbTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "reverbType", reverbTypeBox);
+    reverbReverseButton.setTooltip ("True reverse reverb: the room swells up INTO each word and stops as the word lands. "
+                                    "Adds 1.2 s of latency your DAW compensates, so use it for mixing, not for singing through live");
+    addAndMakeVisible (reverbReverseButton);
+    reverbReverseAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "reverbReverse", reverbReverseButton);
+    delayTypeBox.setTooltip ("Digital: clean repeats. Ping-Pong: bounces left and right. Analog: darker, gritty. Tape: wobbling, warm, degrading");
+    distTypeBox.setTooltip ("Tube, Fuzz, Bitcrush, Radio (band-limited and crackling) or Saturate (warm grit that keeps words clear)");
+    filterTypeBox.setTooltip ("Off, Low-pass (darker), Band-pass (telephone / boxed-in) or High-pass (thin)");
     addAndMakeVisible (delayTypeBox);
     delayTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "delayType", delayTypeBox);
     filterTypeBox.addItemList ({ "Off", "Low-pass", "Band-pass", "High-pass" }, 1);
@@ -560,6 +574,68 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 }
 
 PossessedEditor::~PossessedEditor() { setLookAndFeel (nullptr); }
+
+juce::String PossessedEditor::knobTip (const juce::String& id)
+{
+    static const std::map<juce::String, juce::String> tips {
+        { "growl", "Adds sub-octaves under the voice: one octave down, then two" },
+        { "rasp", "Creaky vocal-fry rattle and roughness" },
+        { "spirits", "A swarm of whispering, muttering ghosts around you" },
+        { "legion", "How many voices join the chanting choir" },
+        { "legionSpread", "How out of tune, ragged and wide the choir is" },
+        { "castratoShift", "Raises the voice into the castrato range (semitones)" },
+        { "castratoHalo", "Ethereal doubled voices and an octave-up shimmer" },
+        { "castratoHorn", "How narrow and honky the gramophone horn is" },
+        { "castratoScratch", "Clicks, pops and the once-per-turn record scratch" },
+        { "castratoHiss", "Shellac surface hiss" },
+        { "castratoWow", "Turntable wow and flutter (slow pitch wander)" },
+        { "hellSpawnChild", "Lifts the voice toward a child (0 for a real child)" },
+        { "hellSpawnDemon", "The demon twin an octave below, with a metallic growl" },
+        { "hellSpawnAir", "A whisper layer wrapped around your head" },
+        { "hellSpawnPoltergeist", "A reverse-reverb swell, like a ghostly breath into each word" },
+        { "hellSpawnDark", "Darkens the reverb and delay tails (underground)" },
+        { "warZoneSquelch", "How hard the radio gate chops between words" },
+        { "warZoneCrunch", "Compression, overdrive and clipping of the handset" },
+        { "warZoneStatic", "Carrier hiss and crackle under the voice" },
+        { "warZoneCombat", "Explosions, gunfire and helicopters around the radio operator" },
+        { "warZoneDropout", "Bad reception: syllables drop out, stutter or garble" },
+        { "pitch", "Pitch of the main voice: down = bigger and darker, up = smaller" },
+        { "formant", "Throat size without changing the note: down = monster, up = child or doll" },
+        { "whisper", "Turns the voice into a breathy, pitchless whisper" },
+        { "layerPitch", "Pitch of a second voice made from the same performance" },
+        { "layerFormant", "Throat size of the second voice" },
+        { "layerLevel", "How loud the second voice is (0 = off)" },
+        { "ringMix", "Ring modulator amount: metallic, robotic, inhuman" },
+        { "ringFreq", "Ring mod frequency: low = stuttery, high = metallic" },
+        { "distDrive", "Distortion amount (0 = off); pick the type in the menu" },
+        { "cutoff", "Filter frequency; pick the filter type in the menu" },
+        { "resonance", "Filter resonance: a whistling peak at the cutoff" },
+        { "wobble", "Seasick tape-style pitch wobble" },
+        { "reverseMix", "Backwards echoes that play your words in reverse after you sing them (not a reverb)" },
+        { "reverseLength", "How long each backwards slice is" },
+        { "delayMix", "Echo level" },
+        { "delayTime", "Time between echoes" },
+        { "delayFeedback", "How many times the echoes repeat" },
+        { "reverbMix", "How much room you hear" },
+        { "reverbSize", "How big the room is and how long it rings (with REVERSE: how long the swell is)" },
+        { "lofi", "Narrows the sound, adds wobble and grit, then crushes bits and sample rate" },
+        { "lofiNoise", "Tape hiss and crackle" },
+        { "inputDb", "Gain into the plugin (how hard the distortion is hit)" },
+        { "mix", "Blend of your untouched voice and the processed one" },
+        { "outputDb", "Final level" },
+        { "stutterSteps", "Pattern length (steps past it are dimmed)" },
+        { "stutterDepth", "How far the volume drops on a lit step" },
+        { "stutterSmooth", "Edge softness: low = hard chop, high = pulsing" },
+        { "repeatDrop", "Pitch change per repeat: negative = sinking, positive = rising panic" },
+        { "tapeTime", "How long the tape takes to grind to a stop" },
+        { "freezeSize", "Grain length of the frozen drone: short = buzzy, long = smeared" },
+        { "freezeMix", "How loud the frozen drone is" },
+        { "diveAmount", "How far the voice slides (semitones)" },
+        { "diveTime", "How long the slide takes" }
+    };
+    auto it = tips.find (id);
+    return it != tips.end() ? it->second : juce::String();
+}
 
 PossessedEditor::Knob* PossessedEditor::makeKnob (const juce::String& id, const juce::String& text, bool big)
 {
@@ -577,6 +653,7 @@ PossessedEditor::Knob* PossessedEditor::makeKnob (const juce::String& id, const 
     k->label.setMinimumHorizontalScale (0.6f);
     addAndMakeVisible (k->slider); addAndMakeVisible (k->label);
     k->att = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment> (proc.apvts, id, k->slider);
+    k->slider.setTooltip (knobTip (id));
     if (auto* prm = proc.apvts.getParameter (id))
         k->slider.setDoubleClickReturnValue (true, prm->convertFrom0to1 (prm->getDefaultValue()));
     knobs.push_back (std::move (k));
@@ -589,6 +666,12 @@ void PossessedEditor::layoutSection (Section& s, juce::Rectangle<int> area)
     if (s.combo != nullptr) { const int cw = juce::jlimit (80, 100, area.getWidth() - 112); s.combo->setBounds (area.getRight() - cw - 10, area.getY() + 5, cw, 20); }
     auto inner = area.reduced (10, 5).withTrimmedTop (19);
     if (s.title == "IN / OUT") { meterArea = inner.removeFromRight (54); inner.removeFromRight (6); }
+    if (s.title == "REVERB")
+    {
+        auto col = inner.removeFromRight (std::max (100, inner.getWidth() / 3));
+        col.removeFromTop (18);
+        reverbReverseButton.setBounds (col.withSizeKeepingCentre (std::min (col.getWidth() - 2, 100), 24).translated (0, -8));
+    }
     if (s.knobs.empty()) return;
     const int w = inner.getWidth() / (int) s.knobs.size();
     for (auto* k : s.knobs)
@@ -658,7 +741,7 @@ void PossessedEditor::resized()
     auto fxRow2 = r.removeFromTop (rowH);
     auto a = split (fxRow1, { 2.9f, 2.9f, 1.9f, 2.3f, 2.5f, 1.1f });
     for (size_t i = 0; i < 6; ++i) layoutSection (sections[i], a[i]);
-    auto b = split (fxRow2, { 2.0f, 3.3f, 2.0f, 2.0f, 3.7f });
+    auto b = split (fxRow2, { 2.1f, 3.1f, 2.9f, 1.8f, 3.4f });
     for (size_t i = 0; i < 5; ++i) layoutSection (sections[6 + i], b[i]);
 
     // SEQUENCER: the tempo-synced stutter and the performance effects
