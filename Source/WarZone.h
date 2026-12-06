@@ -48,7 +48,7 @@ public:
 
         envAtt = 1.0f - std::exp (-1.0f / (float) (sr * 0.001));
         envRel = 1.0f - std::exp (-1.0f / (float) (sr * 0.035));
-        envHist.prepare (lat + (int) (sr * 1.0) + 8); keyEnvIn = 0.0f;   // room for Hell Spawn's lookahead latency too
+        envHist.prepare (lat + (int) (sr * 1.5) + 8); keyEnvIn = 0.0f;   // room for the Hell Spawn / reverse-reverb lookahead too
         keyed = false; keyHold = 0; keyHoldLen = (int) (sr * 0.32);
         carrier = 0.0f; carAtt = 1.0f - std::exp (-1.0f / (float) (sr * 0.002)); carRel = 1.0f - std::exp (-1.0f / (float) (sr * 0.004));
         gateOpen = 0.0f; gateHold = 0; gateHoldLen = (int) (sr * 0.03);
@@ -99,7 +99,7 @@ public:
     }
 
     // The Engine's latency changed (Hell Spawn's lookahead switched): keep the key detector aligned.
-    // No allocation: prepare() sized the history for up to a second of extra latency.
+    // No allocation: prepare() sized the history for up to 1.5 s of extra latency.
     void setLatency (int latencySamples)
     {
         lat = std::max (1, std::min (latencySamples, envHist.size() - 9));

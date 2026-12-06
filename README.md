@@ -3,7 +3,7 @@
 A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with JUCE). It turns a recorded vocal into demons, possessed children, ghosts and worse. Put it on a vocal track, pick a preset, then shape it like a synth.
 
 ## Layout
-The plugin is laid out in three labelled sections, top to bottom:
+The plugin is laid out in three labelled sections, top to bottom. Hover any control for a one-line explanation.
 
 1. **Sounds**: the voice characters (Demon, Legion, Castrato, Hell Spawn, War Zone). Each has its own plate, which glows while that sound is in use.
 2. **Effects**: the building blocks every sound runs through. Shape the voice, dirty it, put it in a room.
@@ -22,15 +22,15 @@ The plugin is laid out in three labelled sections, top to bottom:
 | Section | What it does |
 |---|---|
 | **Voice** | Phase-vocoder **Pitch** shift (±24 st) with independent **Formant** shift (±12 st, cepstral envelope). Low formants give a huge throat, high formants give a small child. **Whisper** scrambles the phase so the voice turns into a breathy, pitchless whisper |
-| **Layer** | A second voice from the same analysis, with its own pitch, formant and level. Use it for a demon an octave below or a ghost an octave above |
+| **Second Voice** | A second voice from the same analysis, with its own pitch, formant and level. Use it for a demon an octave below or a ghost an octave above |
 | **Ring Mod** | Metallic, inhuman sidebands (5 Hz – 2 kHz) |
 | **Distort** | Tube, Fuzz, Bitcrush, Radio (band-limited, clipped, crackling), or Saturate (warm tape-style grit that keeps the words clear) |
 | **Filter** | Low-, band- or high-pass resonant filter |
 | **Wobble** | Seasick tape warble and flutter |
-| **Reverse** | Backwards echoes that swell into each word |
+| **Backwards Echo** | (Labelled Reverse before 1.8.) Short slices of the voice played backwards as echoes after each word. **Mix**, **Length**. Not a reverb: for that, use the Reverb's **Reverse** switch |
 | **Delay** | Four types: **Digital** (clean), **Ping-Pong**, **Analog** (darker, saturating repeats with clock drift), **Tape** (wow and flutter, warm and degrading) |
-| **Reverb** | 8-line FDN reverb (tails up to ~14 s) |
-| **Lo-Fi** | Global, applied to the whole output: **Lo-Fi** narrows the bandwidth, adds wobble and saturation, then crushes the bits and sample rate as you turn it up. **Noise** adds tape hiss and crackle |
+| **Reverb** | **Type** menu: **Classic** (the original 8-line FDN, tails up to ~14 s; saved songs keep it), or five convolution rooms made inside the plugin (no sample files): **Cathedral** (huge dark stone, slow bloom, ~4.5 s), **Crypt** (small stone vault, hard close reflections), **Iron Plate** (instant, bright, ringing), **Sewer Pipe** (iron tunnel, flutter echoes, hollow metallic ring), **Coffin** (tiny, boxy wooden box). Each room is stereo noise shaped partition by partition plus stamped early reflections, run through a uniform partitioned FFT convolver; **Size** is a per-partition decay, so it never rebuilds the response. **Reverse** switch: a true reverse reverb (the voice convolved with the room's response played backwards) that swells up into each word and stops as the word lands; it adds 1.2 s of reported latency so it can hear the word coming |
+| **Lo-Fi** | Global, applied to the whole output: **Degrade** narrows the bandwidth, adds wobble and saturation, then crushes the bits and sample rate as you turn it up. **Noise** adds tape hiss and crackle |
 | **In / Out** | Input gain, Dry/Wet, Output, meters |
 
 ## Sequencer (bottom)
@@ -42,16 +42,16 @@ Performance effects for programmed or live mayhem. Each has a glowing **ON** swi
 | **Repeat** | The classic "s-s-s-stutter": grabs a tempo-synced slice (1/4 to 1/64) the moment you switch it on and loops it. **Drop** shifts the pitch each repeat (negative = sinking and dying, positive = rising panic) |
 | **Tape Stop** | Everything slows and drops in pitch until it grinds to silence. **Time** sets how long that takes. Switch off to snap back |
 | **Freeze** | Holds the last moment as a drifting, slightly detuned drone (a frozen scream) under the vocal. **Size** = grain length (short = buzzy, long = smeared), **Mix** = how loud the frozen sound is |
-| **Dive** | Slides the transformed voice down (or up) by **Amount** semitones over **Time**: a demonic drop at the end of a phrase, or a rising shriek |
+| **Pitch Dive** | Slides the transformed voice down (or up) by **Amount** semitones over **Time**: a demonic drop at the end of a phrase, or a rising shriek |
 
 Stutter's grid is offset for the plugin's latency, so the cuts land exactly on your song's beats. When the DAW is stopped, it free-runs at the session tempo. Every switch and step edge is crossfaded to avoid clicks.
 
-The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on; the plugin reports the new latency when it changes.
+The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on, and the Reverb's Reverse switch 1.2 s; the plugin reports the new latency when it changes.
 
-**22 factory presets, grouped by the sound they're built on:**
+**23 factory presets, grouped by the sound they're built on:**
 - Init (Clean)
 - **Demon:** Demon, Hellhound, Possessed, Behind You, The Haunting, Old Witch, Wendigo
-- **Legion:** Legion, Cult Chant, The Entity, The Drowned
+- **Legion:** Legion, Cult Chant, The Entity, The Drowned, The Summoning
 - **Castrato:** Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
 - **Hell Spawn:** Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
 - **War Zone:** War Zone, Last Transmission, Static From Beyond
@@ -93,4 +93,4 @@ Output goes to `build/Possessed_artefacts/Release/`. See `readme.txt` for instal
 cmake --build build --target possessed_render
 ./build/possessed_render out_dir [your_vocal.wav]
 ```
-This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo.
+This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo. `possessed_render_reverb out_dir` checks every reverb room (loudness against Classic, tail length following Size, no blow-ups when switching) and the Reverse reverb (reported latency, swell before each word, silence after it, Hell Spawn's swell still lined up) and renders demos.

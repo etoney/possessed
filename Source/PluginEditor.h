@@ -102,7 +102,12 @@ private:
     std::vector<std::unique_ptr<Knob>> knobs;
     std::vector<Section> sections;
 
-    juce::ComboBox presetBox, distTypeBox, filterTypeBox, delayTypeBox;
+    juce::ComboBox presetBox, distTypeBox, filterTypeBox, delayTypeBox, reverbTypeBox;
+    PowerButton reverbReverseButton { "REVERSE" };
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> reverbTypeAtt;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> reverbReverseAtt;
+    juce::TooltipWindow tooltipWindow { this, 500 };   // hover any control for a one-line explanation
+    static juce::String knobTip (const juce::String& id);
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "SAVE" }, deleteButton { "DELETE" };
     juce::Array<juce::File> userFiles;
     int lastPresetVersion = -1;

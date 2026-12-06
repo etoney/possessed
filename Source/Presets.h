@@ -17,6 +17,7 @@ inline const std::vector<Preset>& factoryPresets()
     // distType: 0 Tube, 1 Fuzz, 2 Bitcrush, 3 Radio, 4 Saturate | filterType: 0 Off, 1 LP, 2 BP, 3 HP
     // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape | castratoOn, hellSpawnOn, warZoneOn: 0 off, 1 on
     // hellSpawnSwell: 0 Lookahead, 1 Live | warZonePtt: 0 Click + Tail, 1 Tail Only, 2 Off
+    // reverbType: 0 Classic, 1 Cathedral, 2 Crypt, 3 Iron Plate, 4 Sewer Pipe, 5 Coffin | reverbReverse: 0 off, 1 on (adds 1.2 s latency)
     static const std::vector<Preset> p {
         { "Init (Clean)", "", {} },
 
@@ -36,7 +37,7 @@ inline const std::vector<Preset>& factoryPresets()
                          { "distType", 4 }, { "distDrive", 0.4f }, { "wobble", 0.15f }, { "reverbMix", 0.2f } } },
         { "Behind You", "DEMON", { { "outputDb", -6.0f }, { "whisper", 0.75f }, { "formant", 1 }, { "spirits", 0.6f }, { "rasp", 0.15f },
                           { "distType", 4 }, { "distDrive", 0.25f }, { "filterType", 3 }, { "cutoff", 250 }, { "resonance", 0.1f },
-                          { "reverbMix", 0.12f }, { "reverbSize", 0.3f } } },
+                          { "reverbMix", 0.12f }, { "reverbSize", 0.3f }, { "reverbType", 2 } } },
         { "The Haunting", "DEMON", { { "outputDb", 4.0f }, { "pitch", -2 }, { "formant", -1 }, { "whisper", 0.3f }, { "spirits", 0.4f },
                             { "layerPitch", 12 }, { "layerFormant", 3 }, { "layerLevel", 0.2f }, { "filterType", 1 }, { "cutoff", 6500 }, { "resonance", 0.15f },
                             { "wobble", 0.3f }, { "reverseMix", 0.25f }, { "reverseLength", 0.8f },
@@ -44,7 +45,7 @@ inline const std::vector<Preset>& factoryPresets()
                             { "reverbMix", 0.4f }, { "reverbSize", 0.85f }, { "mix", 0.8f } } },
         { "Old Witch", "DEMON", { { "outputDb", -3.2f }, { "pitch", 4 }, { "formant", 1 }, { "rasp", 0.7f }, { "spirits", 0.2f }, { "wobble", 0.25f },
                          { "distType", 4 }, { "distDrive", 0.3f }, { "delayType", 2 }, { "delayMix", 0.12f }, { "delayTime", 260 },
-                         { "delayFeedback", 0.3f }, { "reverbMix", 0.25f }, { "reverbSize", 0.5f } } },
+                         { "delayFeedback", 0.3f }, { "reverbMix", 0.25f }, { "reverbSize", 0.5f }, { "reverbType", 2 } } },
         { "Wendigo", "DEMON", { { "outputDb", -4.0f }, { "pitch", -3 }, { "formant", 4 }, { "rasp", 0.5f }, { "growl", 0.2f }, { "wobble", 0.3f },
                        { "layerPitch", 12 }, { "layerFormant", 6 }, { "layerLevel", 0.2f }, { "distType", 0 }, { "distDrive", 0.3f },
                        { "delayType", 3 }, { "delayMix", 0.15f }, { "delayTime", 430 }, { "delayFeedback", 0.35f },
@@ -59,14 +60,20 @@ inline const std::vector<Preset>& factoryPresets()
         { "Cult Chant", "LEGION", { { "outputDb", -1.3f }, { "pitch", -5 }, { "formant", -2.5f }, { "layerPitch", -12 }, { "layerFormant", -5 }, { "layerLevel", 0.45f },
                           { "legion", 0.85f }, { "legionSpread", 0.4f }, { "distType", 4 }, { "distDrive", 0.25f },
                           { "delayType", 2 }, { "delayMix", 0.2f }, { "delayTime", 500 }, { "delayFeedback", 0.35f },
-                          { "reverbMix", 0.4f }, { "reverbSize", 0.85f }, { "mix", 0.75f } } },
+                          { "reverbMix", 0.4f }, { "reverbSize", 0.85f }, { "mix", 0.75f }, { "reverbType", 1 } } },
         { "The Entity", "LEGION", { { "outputDb", 3.0f }, { "pitch", -6 }, { "formant", 3 }, { "legion", 0.55f }, { "legionSpread", 0.3f },
                           { "ringMix", 0.28f }, { "ringFreq", 31 }, { "distType", 2 }, { "distDrive", 0.25f },
                           { "delayType", 0 }, { "delayMix", 0.18f }, { "delayTime", 180 }, { "delayFeedback", 0.45f }, { "reverbMix", 0.2f }, { "mix", 0.9f } } },
         { "The Drowned", "LEGION", { { "outputDb", 0.0f }, { "pitch", -2 }, { "formant", -2 }, { "legion", 0.45f }, { "legionSpread", 0.7f },
                            { "filterType", 1 }, { "cutoff", 900 }, { "resonance", 0.55f }, { "wobble", 0.7f },
                            { "delayType", 2 }, { "delayMix", 0.2f }, { "delayTime", 240 }, { "delayFeedback", 0.45f },
-                           { "reverbMix", 0.35f }, { "reverbSize", 0.7f }, { "lofi", 0.1f } } },
+                           { "reverbMix", 0.35f }, { "reverbSize", 0.7f }, { "lofi", 0.1f }, { "reverbType", 4 } } },
+
+        // the chant swells up out of the dark before every word: Legion's choir with the cathedral played backwards
+        { "The Summoning", "LEGION", { { "outputDb", -1.8f }, { "pitch", -5 }, { "formant", -2.5f }, { "layerPitch", -12 }, { "layerFormant", -5 }, { "layerLevel", 0.35f },
+                             { "legion", 0.8f }, { "legionSpread", 0.5f }, { "distType", 4 }, { "distDrive", 0.25f },
+                             { "filterType", 1 }, { "cutoff", 4500 }, { "resonance", 0.1f },
+                             { "reverbType", 1 }, { "reverbReverse", 1 }, { "reverbMix", 0.5f }, { "reverbSize", 0.8f }, { "mix", 0.9f } } },
 
         // ---- CASTRATO: the voice on an old gramophone record, pitched up into something angelic
         { "Castrato", "CASTRATO", { { "outputDb", -1.0f }, { "castratoOn", 1 }, { "castratoShift", 7 }, { "castratoHalo", 0.5f }, { "castratoHorn", 0.7f },
@@ -100,7 +107,7 @@ inline const std::vector<Preset>& factoryPresets()
                                    { "hellSpawnDemon", 0.3f }, { "hellSpawnAir", 0.2f }, { "hellSpawnPoltergeist", 0.2f }, { "hellSpawnDark", 0.2f },
                                    { "filterType", 2 }, { "cutoff", 1700 }, { "resonance", 0.25f }, { "distType", 4 }, { "distDrive", 0.25f }, { "wobble", 0.1f },
                                    { "delayType", 0 }, { "delayMix", 0.12f }, { "delayTime", 90 }, { "delayFeedback", 0.1f },
-                                   { "reverbMix", 0.1f }, { "reverbSize", 0.2f } } },
+                                   { "reverbMix", 0.2f }, { "reverbSize", 0.3f }, { "reverbType", 5 } } },
 
         // ---- WAR ZONE: a voice on a battlefield field radio (PTT clicks, squelch, static, combat under the voice)
         { "War Zone", "WAR ZONE", { { "outputDb", 0.7f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.5f }, { "warZoneCrunch", 0.55f },
@@ -131,7 +138,7 @@ inline void setParam (Params& p, const char* id, float v)
         { "wobble", &Params::wobble }, { "legion", &Params::legion }, { "legionSpread", &Params::legionSpread },
         { "reverseMix", &Params::reverseMix }, { "reverseLength", &Params::reverseLength },
         { "delayMix", &Params::delayMix }, { "delayTime", &Params::delayTime }, { "delayFeedback", &Params::delayFeedback },
-        { "reverbMix", &Params::reverbMix }, { "reverbSize", &Params::reverbSize }, { "mix", &Params::mix }, { "outputDb", &Params::outputDb },
+        { "reverbMix", &Params::reverbMix }, { "reverbSize", &Params::reverbSize }, { "reverbReverse", &Params::reverbReverse }, { "mix", &Params::mix }, { "outputDb", &Params::outputDb },
         { "lofi", &Params::lofi }, { "lofiNoise", &Params::lofiNoise },
         { "castratoOn", &Params::castratoOn }, { "castratoShift", &Params::castratoShift }, { "castratoHalo", &Params::castratoHalo },
         { "castratoHorn", &Params::castratoHorn }, { "castratoScratch", &Params::castratoScratch }, { "castratoHiss", &Params::castratoHiss },
@@ -147,5 +154,6 @@ inline void setParam (Params& p, const char* id, float v)
     if (std::strcmp (id, "delayType") == 0)  { p.delayType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "hellSpawnSwell") == 0) { p.hellSpawnSwell = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "warZonePtt") == 0) { p.warZonePtt = (int) (v + 0.5f); return; }
+    if (std::strcmp (id, "reverbType") == 0) { p.reverbType = (int) (v + 0.5f); return; }
 }
 } // namespace poss
