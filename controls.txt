@@ -6,8 +6,16 @@
 Possessed is an insert effect. Put it on a vocal track (or any track: guitar,
 synth, drums) like you would an EQ or a reverb.
 
-Controls are listed top to bottom, left to right, the way they're laid out on
-the plugin.
+The plugin is laid out in three labelled sections, and this guide follows
+it top to bottom, left to right:
+
+  SOUNDS      (top)     the voice characters: Demon, Legion, Castrato,
+                        Hell Spawn and War Zone
+  EFFECTS     (middle)  shape the voice, dirty it, put it in a room
+  SEQUENCER   (bottom)  the tempo-synced stutter and the performance FX
+
+Start with a sound (or a preset built on one), then season it with the
+effects and play it with the sequencer.
 
 Tip: double-click a value readout under a knob to type an exact number
 (e.g. "-12 st", "350 ms", "2.5 kHz", "40%").
@@ -21,20 +29,22 @@ delay only if you monitor a live microphone through it.
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      19 factory sounds, plus your own saved presets under USER PRESETS.
-      The < and > arrows step through both lists.
+      The factory presets are grouped by the SOUND they're built on, plus
+      your own saved presets under USER PRESETS. The < and > arrows step
+      through both lists.
 
-      Init (Clean)        Demon               Lizzy's Playhouse   The Haunting
-      Possessed           Legion              Hellhound           The Entity
-      Static From Beyond  Old Witch           Siren of the Dead   Ventriloquist Dummy
-      Behind You          The Drowned         Found Footage       Cult Chant
-      Wendigo             Castrato            Gramophone Seraph
-
-      Factory presets keep your INPUT knob and leave the FX RACK alone, so a
-      stutter pattern you've programmed survives preset browsing.
+      Init (Clean)
+      DEMON      Demon, Hellhound, Possessed, Behind You, The Haunting,
+                 Old Witch, Wendigo
+      LEGION     Legion, Cult Chant, The Entity, The Drowned
+      CASTRATO   Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
+@@HSWZ_PRESETS@@
+      Factory presets keep your INPUT knob and leave the SEQUENCER section
+      alone, so a stutter pattern you've programmed survives preset browsing.
 
   SAVE PRESET...
-      Saves every setting (including the FX rack) under a name you type.
+      Saves every setting (including the SEQUENCER section) under a name
+      you type.
       Saving with an existing name asks before replacing it.
 
   DELETE
@@ -49,21 +59,13 @@ HEADER
       Glow brighter and widen with your signal level. Just for fun (and fear).
 
 
--------------------------------------------------------------------------------
-VOICE  (the main transformed voice)
--------------------------------------------------------------------------------
-  PITCH      -24 to +24 semitones. Down = bigger and darker, up = smaller.
-  FORMANT    -12 to +12 semitones. Moves the "size" of the throat without
-             changing the note. Down = huge monster, up = small child or doll.
-             Pitch and formant together decide the character.
-  WHISPER    Turns the voice into a breathy, pitchless whisper.
-
--------------------------------------------------------------------------------
-LAYER  (a second voice from the same performance)
--------------------------------------------------------------------------------
-  PITCH / FORMANT   Same as above, for the second voice.
-  LEVEL             How loud the layer is. Try an octave below for a demon
-                    under you, or an octave above for a ghost.
+===============================================================================
+SOUNDS  (top section)
+===============================================================================
+The voice characters. Each sound has its own plate, and a plate glows while
+its sound is in use. Demon and Legion are in use whenever one of their knobs
+is up; Castrato, Hell Spawn and War Zone have their own glowing ON switch,
+a normal plugin parameter you can automate. Sounds can be combined.
 
 -------------------------------------------------------------------------------
 DEMON
@@ -79,45 +81,18 @@ DEMON
              or 100% with REVERB for a room full of spirits.
 
 -------------------------------------------------------------------------------
-RING MOD / DISTORT / FILTER / WOBBLE
+LEGION
 -------------------------------------------------------------------------------
-  RING MOD     MIX and FREQ (5 Hz - 2 kHz). Low = stuttery and robotic,
-               high = metallic and inhuman.
-  DISTORT      Type menu: Tube, Fuzz, Bitcrush, Radio (band-limited and
-               crackling), Saturate (warm grit that keeps words clear).
-               DRIVE sets the amount (0 = off).
-  FILTER       Type menu: Off, Low-pass, Band-pass, High-pass.
-               CUTOFF and RESO (resonance).
-  WOBBLE       WARBLE: seasick tape-style pitch wobble.
-
--------------------------------------------------------------------------------
-IN / OUT
--------------------------------------------------------------------------------
-  INPUT      Gain into the plugin (affects how hard distortion is hit).
-  DRY/WET    Blend of your untouched voice and the processed one.
-  OUTPUT     Final level. Meters show input and output.
-
--------------------------------------------------------------------------------
-LEGION / REVERSE / DELAY / REVERB / LO-FI
--------------------------------------------------------------------------------
-  LEGION     A chanting choir of the damned ("we are many").
-             VOICES: how many join in. Low settings add a few out-of-tune
-             singers around you; past about 40% a low choir joins an
-             octave below, and near the top a voice sings a fifth above,
-             like a dark Latin chant. The level stays the same as you turn
-             it up: your own voice melts into the crowd.
-             SPREAD: how out of tune, ragged and wide the choir is. Low =
-             a tight, spooky unison; high = a sour, sprawling mob.
-             Tip: the LEGION preset adds a long cathedral reverb (REVERB
-             SIZE about 65%) to sound like the chant it was modelled on.
-  REVERSE    MIX and LENGTH: backwards echoes that swell into each word.
-  DELAY      Type menu: Digital, Ping-Pong, Analog (darker, gritty repeats),
-             Tape (wobbling, warm, degrading). MIX, TIME, FEEDBACK.
-  REVERB     MIX and SIZE (tails up to about 14 seconds).
-  LO-FI      Global, applied to the whole output.
-             LO-FI: narrows the sound, adds wobble and saturation, then
-             crushes bits and sample rate as you turn it up.
-             NOISE: tape hiss and crackle.
+  A chanting choir of the damned ("we are many").
+  VOICES     How many join in. Low settings add a few out-of-tune singers
+             around you; past about 40% a low choir joins an octave below,
+             and near the top a voice sings a fifth above, like a dark Latin
+             chant. The level stays the same as you turn it up: your own
+             voice melts into the crowd.
+  SPREAD     How out of tune, ragged and wide the choir is. Low = a tight,
+             spooky unison; high = a sour, sprawling mob.
+  Tip: the LEGION preset adds a long cathedral reverb (REVERB SIZE about
+  65%) to sound like the chant it was modelled on.
 
 -------------------------------------------------------------------------------
 CASTRATO  (an angel on an old Victrola record)
@@ -149,14 +124,69 @@ clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
   WOW        Turntable wow (the record is a little off-centre) and flutter.
              Up to about +/- 20 cents of slow pitch wander.
 
-  Tips: Castrato sits after the main voice, the effects and the FX rack, so
-  everything (delay, reverb, stutter) ends up "on the record". Turn HORN,
+  Tips: Castrato sits after the main voice, the effects and the sequencer,
+  so everything (delay, reverb, stutter) ends up "on the record". Turn HORN,
   SCRATCH and HISS down for a cleaner angelic voice, or HALO down for a dry,
   close 1904 sound. Castrato adds no extra latency.
 
 
+@@HSWZ_DOCS@@
 ===============================================================================
-FX RACK  (bottom row)
+EFFECTS  (middle section)
+===============================================================================
+The building blocks every sound runs through. Top row: the voice and its
+colour. Bottom row: echoes, space, lo-fi and levels.
+
+-------------------------------------------------------------------------------
+VOICE  (the main transformed voice)
+-------------------------------------------------------------------------------
+  PITCH      -24 to +24 semitones. Down = bigger and darker, up = smaller.
+  FORMANT    -12 to +12 semitones. Moves the "size" of the throat without
+             changing the note. Down = huge monster, up = small child or doll.
+             Pitch and formant together decide the character.
+  WHISPER    Turns the voice into a breathy, pitchless whisper.
+
+-------------------------------------------------------------------------------
+LAYER  (a second voice from the same performance)
+-------------------------------------------------------------------------------
+  PITCH / FORMANT   Same as above, for the second voice.
+  LEVEL             How loud the layer is. Try an octave below for a demon
+                    under you, or an octave above for a ghost.
+
+-------------------------------------------------------------------------------
+RING MOD / DISTORT / FILTER / WOBBLE
+-------------------------------------------------------------------------------
+  RING MOD     MIX and FREQ (5 Hz - 2 kHz). Low = stuttery and robotic,
+               high = metallic and inhuman.
+  DISTORT      Type menu: Tube, Fuzz, Bitcrush, Radio (band-limited and
+               crackling), Saturate (warm grit that keeps words clear).
+               DRIVE sets the amount (0 = off).
+  FILTER       Type menu: Off, Low-pass, Band-pass, High-pass.
+               CUTOFF and RESO (resonance).
+  WOBBLE       WARBLE: seasick tape-style pitch wobble.
+
+-------------------------------------------------------------------------------
+REVERSE / DELAY / REVERB / LO-FI
+-------------------------------------------------------------------------------
+  REVERSE    MIX and LENGTH: backwards echoes that swell into each word.
+  DELAY      Type menu: Digital, Ping-Pong, Analog (darker, gritty repeats),
+             Tape (wobbling, warm, degrading). MIX, TIME, FEEDBACK.
+  REVERB     MIX and SIZE (tails up to about 14 seconds).
+  LO-FI      Global, applied to the whole output.
+             LO-FI: narrows the sound, adds wobble and saturation, then
+             crushes bits and sample rate as you turn it up.
+             NOISE: tape hiss and crackle.
+
+-------------------------------------------------------------------------------
+IN / OUT
+-------------------------------------------------------------------------------
+  INPUT      Gain into the plugin (affects how hard distortion is hit).
+  DRY/WET    Blend of your untouched voice and the processed one.
+  OUTPUT     Final level. Meters show input and output.
+
+
+===============================================================================
+SEQUENCER  (bottom section)
 ===============================================================================
 Each effect has a glowing ON switch. The switches are normal plugin
 parameters: automate them in your DAW to hit an effect on an exact word or
