@@ -456,7 +456,7 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 
     sec ("VOICE",   { makeKnob ("pitch", "Pitch", true), makeKnob ("formant", "Formant", true), makeKnob ("whisper", "Whisper") });
     sec ("LAYER",   { makeKnob ("layerPitch", "Pitch"), makeKnob ("layerFormant", "Formant"), makeKnob ("layerLevel", "Level") });
-    sec ("DEMON",   { makeKnob ("growl", "Growl", true), makeKnob ("rasp", "Rasp", true) });
+    sec ("DEMON",   { makeKnob ("growl", "Growl", true), makeKnob ("rasp", "Rasp", true), makeKnob ("spirits", "Spirits", true) });
     sec ("RING MOD", { makeKnob ("ringMix", "Mix"), makeKnob ("ringFreq", "Freq") });
     sec ("DISTORT", { makeKnob ("distDrive", "Drive") }, &distTypeBox);
     sec ("FILTER",  { makeKnob ("cutoff", "Cutoff"), makeKnob ("resonance", "Reso") }, &filterTypeBox);
@@ -624,7 +624,7 @@ void PossessedEditor::resized()
     auto row1 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row2 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row3 = r;
-    auto a = split (row1, { 2.9f, 2.6f, 1.9f, 4.4f });
+    auto a = split (row1, { 2.55f, 2.4f, 2.45f, 4.0f });
     for (int i = 0; i < 3; ++i) layoutSection (sections[(size_t) i], a[(size_t) i]);
     layoutSection (sections[13], a[3]); // HELL SPAWN
     hellSpawnPower.setBounds (hellSpawnSwellBox.getX() - 56, a[3].getY() + 5, 48, 22);

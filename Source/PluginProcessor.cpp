@@ -47,6 +47,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("layerLevel", "Layer Level", 0, 1, 0);
     add ("growl", "Growl", 0, 1, 0);
     add ("rasp", "Rasp", 0, 1, 0);
+    add ("spirits", "Spirits", 0, 1, 0);
     add ("ringMix", "Ring Mix", 0, 1, 0);
     add ("ringFreq", "Ring Freq", 5, 2000, 80, 150, "Hz");
     choice ("distType", "Distortion Type", { "Tube", "Fuzz", "Bitcrush", "Radio", "Saturate" }, 0);
