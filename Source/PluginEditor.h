@@ -38,18 +38,49 @@ public:
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
 };
 
-// One step of the stutter sequencer: lit = volume is cut on this step
-class StepButton : public juce::ToggleButton
+// The STEP SEQUENCER's lane editor: a row of lane tabs (GATE, PAN, FILTER, PITCH, SOUND, CHANCE, RATCHET, REVERSE)
+// over 16 steps of the selected lane. Click or drag across the steps to paint values; double-click (or right-click)
+// a step to reset it; CLEAR resets the whole lane.
+class StepLaneEditor : public juce::Component, public juce::TooltipClient
 {
 public:
-    void paintButton (juce::Graphics&, bool highlighted, bool down) override;
-    void setState (bool isCurrent, bool inRange, bool rackOn)
-    {
-        if (isCurrent != current || inRange != active || rackOn != running)
-        { current = isCurrent; active = inRange; running = rackOn; repaint(); }
-    }
+    enum Lane { Gate, Pan, Filter, Pitch, Sound, Chance, Ratchet, Reverse, NumLanes };
+    explicit StepLaneEditor (juce::AudioProcessorValueTreeState&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseDrag (const juce::MouseEvent&) override;
+    void mouseUp (const juce::MouseEvent&) override;
+    void mouseDoubleClick (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void mouseExit (const juce::MouseEvent&) override;
+    juce::String getTooltip() override;
+    // called by the editor's timer: repaints only when the playhead or a value changed
+    void update (int currentStep, int numSteps, bool running);
+    void setLane (int l) { lane = juce::jlimit (0, (int) NumLanes - 1, l); repaint(); }
+    int getLane() const { return lane; }
+
 private:
-    bool current = false, active = true, running = false;
+    juce::RangedAudioParameter* param (int ln, int step) const { return params[(size_t) ln][(size_t) step]; }
+    float plain (int ln, int step) const;
+    void setPlain (int ln, int step, float v);
+    bool laneUsed (int ln) const;
+    int stepAtX (float x) const;
+    float valueForY (float y) const;   // 0 (bottom) .. 1 (top) inside the grid
+    void paintAt (juce::Point<float>, bool first);
+    void resetStep (int step);
+    juce::Rectangle<float> cellBounds (int step) const;
+    juce::String valueText (int ln, int step) const;
+
+    juce::AudioProcessorValueTreeState& state;
+    std::array<std::array<juce::RangedAudioParameter*, 16>, NumLanes> params {};
+    int lane = Gate, cur = -1, len = 16, hover = -1;
+    bool running = false, dragging = false;
+    float dragValue = 0.0f;   // toggle lanes and SOUND: the value a drag paints
+    juce::int64 lastHash = 0;
+    juce::Rectangle<int> tabArea, clearArea, grid, labelCol, footer;
+    std::array<juce::Rectangle<int>, NumLanes> tabs;
+    juce::Point<float> lastMouse;
 };
 
 // In-window modal dialog (message, confirm, or text entry), drawn over the editor
@@ -143,9 +174,8 @@ private:
 
     // ---- FX rack
     struct FxSection { juce::String title, onParam; juce::Rectangle<int> bounds; PowerButton power; std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> att; bool wasOn = false; };
-    std::array<FxSection, 5> fxSections;
-    std::array<StepButton, 16> steps;
-    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 16> stepAtts;
+    std::array<FxSection, 2> fxSections;   // STEP SEQUENCER, REPEAT
+    StepLaneEditor laneEditor { proc.apvts };
     PowerButton tailsButton { "TAILS" };
     // HELL SPAWN swell mode menu (Lookahead / Live); its ON switch lives on its sound plate
     juce::ComboBox hellSpawnSwellBox;
@@ -153,7 +183,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tailsAtt;
     juce::ComboBox stutterRateBox, repeatLengthBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> stutterRateAtt, repeatLengthAtt;
-    std::array<std::vector<Knob*>, 5> fxKnobs;
+    std::array<std::vector<Knob*>, 2> fxKnobs;
     juce::Rectangle<int> stepArea;
 
     // ---- SOUNDS: the voice characters, one plate each. A plate with an ON switch (Castrato, Hell Spawn,

@@ -47,7 +47,8 @@ public:
     std::atomic<int> presetVersion { 0 }; // bumped whenever a preset is loaded or saved
     std::atomic<int> currentStep { -1 };  // stutter playhead, for the UI
     std::atomic<bool> warZoneTx { false }; // WAR ZONE radio is keyed (transmitting), for the TX lamp
-    static bool isFxParam (const juce::String& id); // FX rack params are kept when loading factory presets
+    static bool isFxParam (const juce::String& id);
+    static juce::StringArray seqSoundNames(); // SOUND lane choices (index = poss::StepSound) // FX rack params are kept when loading factory presets
 
 private:
     void pullParams();
@@ -57,6 +58,8 @@ private:
     static void setParamFromPreset (juce::RangedAudioParameter&, float plainValue);
     juce::RangedAudioParameter* findPresetParam (const juce::String& id); // current, legacy or hand-typed IDs
     std::array<std::atomic<float>*, 16> stepPtrs {};
+    struct LanePtrs { std::atomic<float>* pan = nullptr, * cut = nullptr, * pitch = nullptr, * sound = nullptr, * chance = nullptr, * ratchet = nullptr, * rev = nullptr; };
+    std::array<LanePtrs, 16> lanePtrs {};
 
     poss::Engine engine;
     std::vector<std::pair<juce::String, std::atomic<float>*>> paramPtrs;

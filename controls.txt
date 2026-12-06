@@ -12,7 +12,7 @@ it top to bottom, left to right:
   SOUNDS      (top)     the voice characters: Demon, Legion, Castrato,
                         Hell Spawn and War Zone
   EFFECTS     (middle)  shape the voice, dirty it, put it in a room
-  SEQUENCER   (bottom)  the tempo-synced stutter and the performance FX
+  SEQUENCER   (bottom)  the step sequencer, REPEAT, and IN / OUT (levels)
 
 Start with a sound (or a preset built on one), then season it with the
 effects and play it with the sequencer.
@@ -225,7 +225,8 @@ WAR ZONE  (the voice over a battlefield field radio)
 EFFECTS  (middle section)
 ===============================================================================
 The building blocks every sound runs through. Top row: the voice and its
-colour. Bottom row: echoes, space, lo-fi and levels.
+colour. Bottom row: echoes, space and lo-fi. (The levels, IN / OUT, sit at
+the right end of the SEQUENCER row since 1.11.)
 
 -------------------------------------------------------------------------------
 VOICE  (the main transformed voice)
@@ -301,55 +302,91 @@ BACKWARDS ECHO / DELAY / REVERB / LO-FI
              crushes bits and sample rate as you turn it up.
              NOISE: tape hiss and crackle.
 
+
+===============================================================================
+SEQUENCER  (bottom section)
+===============================================================================
+The bottom row: the STEP SEQUENCER, REPEAT, and IN / OUT. The ON switches are
+normal plugin parameters: automate them in your DAW to hit an effect on an
+exact word or beat, or map them to a controller with your DAW's MIDI learn.
+A section lights up while it's engaged.
+
+(TAPE STOP, FREEZE and PITCH DIVE were removed in 1.11 to make room. Songs
+and presets that used them still open; those settings are just skipped.)
+
+-------------------------------------------------------------------------------
+STEP SEQUENCER  (was STUTTER)
+-------------------------------------------------------------------------------
+  16 steps locked to your song's tempo, with eight LANES. Every lane runs on
+  the same steps, so one step can cut, bounce right, close the filter, drop
+  an octave and turn into Legion all at once. The current step glows as it
+  plays. The cuts and moves land exactly on your DAW's beats; with the DAW
+  stopped, the pattern free-runs at the session tempo.
+
+  ON            Runs the whole sequencer (every lane).
+  TAILS         On: delay and reverb ring through the GATE cuts.
+                Off: everything is chopped.
+  RATE (menu)   Step length, synced to tempo: 1/4, 1/8, 1/16, 1/32, 1/8T,
+                1/16T.
+  STEPS         Pattern length, 1-16, for every lane (steps past it dim).
+  DEPTH         How far the volume drops on a lit GATE step.
+  SMOOTH        Edge softness of the GATE, PAN and FILTER steps: low = hard
+                chop / jump, high = pulsing / gliding.
+  SWING         Pushes every second step later for a shuffle. 0% =
+                straight, about 67% = triplet swing, 100% = 3:1.
+
+  THE LANES  Click a tab (GATE, PAN, FILTER...) to show that lane, then
+  click or drag across the steps to paint it. Double-click or right-click a
+  step to reset it. CLEAR resets the whole lane. A tab with a lit dot has
+  been programmed. Hover a step to read its value at the bottom right.
+
+  GATE      Lit steps cut the volume (the stutter).
+  PAN       Bounce the voice between the speakers. Drag a step up for the
+            right speaker, down for the left, middle for centre. A hard-
+            panned step folds the other side in, so nothing is lost.
+            Combine with GATE for a voice that jumps side to side.
+  FILTER    A resonant low-pass on each step. Top = open (no filter); drag
+            down to close it (down to about 120 Hz). Steps that open and
+            close make the voice "talk" (wah-like sweeps).
+  PITCH     Shift the voice -12 to +12 semitones on each step: a demonic
+            melody out of one held note. It moves both voices (the main
+            and SECOND VOICE).
+  SOUND     Hand a step to one voice character: DEMON, LEGION, CASTRATO,
+            HELL SPAWN, WAR ZONE, or CLEAN (no sound at all). The other
+            sounds are muted on that step. Empty steps play the sounds as
+            they're set on the SOUNDS plates, so possession can flicker
+            between voices. A sound you haven't dialled in still works on
+            a step: Demon and Legion get a ready-made amount, and
+            Castrato, Hell Spawn and War Zone use their own knobs. (A step
+            that switches Hell Spawn on uses its Live swell, so the latency
+            never jumps mid-song.)
+  CHANCE    How likely each step is to fire, from ALWAYS down to NEVER. A
+            step that doesn't fire plays as an empty step in every lane, so
+            the loop never plays quite the same way twice. The dice are
+            tied to the song position, so a bounce sounds the same each time.
+  RATCHET   Retrigger the step 2, 3 or 4 times (s-s-s-stutter): the first
+            slice of the step repeats to fill it.
+  REVERSE   Lit steps play the moment just before them backwards, for a
+            quick ghostly answer. With RATCHET the backwards slice repeats.
+
+  Order: REPEAT, then RATCHET / REVERSE, then GATE, FILTER and PAN, after
+  the delay and reverb (with TAILS on, the GATE cuts before them). PITCH and
+  SOUND change the voice itself.
+
+-------------------------------------------------------------------------------
+REPEAT
+-------------------------------------------------------------------------------
+  Grabs a tempo-synced slice the moment you switch it on and loops it
+  ("s-s-s-stutter").
+  LENGTH (menu)  1/4 to 1/64.
+  DROP           Pitch change per repeat. Negative = sinking and dying,
+                 positive = rising panic.
+
 -------------------------------------------------------------------------------
 IN / OUT
 -------------------------------------------------------------------------------
   INPUT      Gain into the plugin (affects how hard distortion is hit).
   DRY/WET    Blend of your untouched voice and the processed one.
   OUTPUT     Final level. Meters show input and output.
-
-
-
-===============================================================================
-SEQUENCER  (bottom section)
-===============================================================================
-Each effect has a glowing ON switch. The switches are normal plugin
-parameters: automate them in your DAW to hit an effect on an exact word or
-beat, or map them to a controller with your DAW's MIDI learn. A section
-lights up while it's engaged.
-
-  STUTTER
-      A 16-step sequencer locked to your song's tempo. LIT STEPS CUT THE
-      VOLUME. Click steps to light them. The current step glows as it plays.
-      RATE (menu)   Step size: 1/4, 1/8, 1/16, 1/32, 1/8T, 1/16T.
-      STEPS         Pattern length, 1-16 (steps past it are dimmed).
-      DEPTH         How far the volume drops on a lit step.
-      SMOOTH        Edge softness: low = hard chop, high = pulsing.
-      TAILS         On: delay and reverb ring through the cuts.
-                    Off: everything is chopped.
-      The cuts land exactly on your DAW's beats. With the DAW stopped, the
-      pattern free-runs at the session tempo.
-
-  REPEAT
-      Grabs a tempo-synced slice the moment you switch it on and loops it
-      ("s-s-s-stutter").
-      LENGTH (menu)  1/4 to 1/64.
-      DROP           Pitch change per repeat. Negative = sinking and dying,
-                     positive = rising panic.
-
-  TAPE STOP
-      Everything slows and drops in pitch until it grinds to silence.
-      TIME   How long it takes to stop. Switch off to snap back.
-
-  FREEZE
-      Holds the last moment as a drifting, slightly detuned drone (a frozen
-      scream) under the vocal.
-      SIZE   Grain length: short = buzzy, long = smeared.
-      MIX    How loud the frozen sound is.
-
-  PITCH DIVE
-      Slides the transformed voice down (or up).
-      AMOUNT   -24 to +24 semitones.
-      TIME     How long the slide takes.
 
 ===============================================================================

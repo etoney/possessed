@@ -424,17 +424,17 @@ public:
         warzone.prepare (sr, getLatency());
     }
 
-    void pullCastrato()
+    void pullCastrato() { pullCastrato (params); }
+    void pullCastrato (const Params& p)
     {
-        const auto& p = params;
         auto& c = castrato.p;
         c.on = p.castratoOn > 0.5f; c.shift = p.castratoShift; c.halo = p.castratoHalo; c.horn = p.castratoHorn;
         c.scratch = p.castratoScratch; c.hiss = p.castratoHiss; c.wow = p.castratoWow;
     }
 
-    void pullWarZone()
+    void pullWarZone() { pullWarZone (params); }
+    void pullWarZone (const Params& p)
     {
-        const auto& p = params;
         auto& w = warzone.p;
         w.on = p.warZoneOn > 0.5f; w.squelch = p.warZoneSquelch; w.crunch = p.warZoneCrunch; w.statik = p.warZoneStatic;
         w.combat = p.warZoneCombat; w.dropout = p.warZoneDropout; w.ptt = p.warZonePtt;
@@ -461,11 +461,14 @@ public:
     // In-place stereo processing. R may equal L for mono.
     void process (float* L, float* R, int n)
     {
-        const auto& p = params;
-        fx.updateDive (n);
-        pullWarZone();
+        // the SEQUENCER's SOUND lane can switch the voice characters step by step (per block; they glide ~30 ms)
+        Params stepParams = params;
+        applyStepSound (stepParams);
+        const auto& p = stepParams;
+        const float seqSemis = fx.pitchAt (0); // SEQUENCER PITCH lane (the input is on the grid with no delay)
+        pullWarZone (p);
         warzone.processBlockStart();
-        pullCastrato();
+        pullCastrato (p);
         castrato.processBlockStart();
         // Castrato lifts the whole voice (both spectral voices); the formants rise a little less than the pitch,
         // so it sounds like a high, pure adult voice rather than a chipmunk
@@ -477,8 +480,8 @@ public:
         // ... it lifts the voice toward a child (formant a little less than pitch) and takes over the LAYER voice as
         // the demon an octave below with its throat pushed the wrong way (an unnatural resonance, not just "deep")
         const float hChild = clampf (p.hellSpawnChild, 0, 12) * hellEng;
-        core.pitch[0] = semisToRatio (clampf (p.pitch + hChild + fx.diveSemis + cShift, -36, 36));
-        core.pitch[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonSemis : p.layerPitch) + fx.diveSemis + cShift, -36, 36));
+        core.pitch[0] = semisToRatio (clampf (p.pitch + hChild + seqSemis + cShift, -36, 36));
+        core.pitch[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonSemis : p.layerPitch) + seqSemis + cShift, -36, 36));
         core.formant[0] = semisToRatio (clampf (p.formant + 0.9f * hChild + cForm, -12, 12));
         core.formant[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonFormant : p.layerFormant) + cForm, -12, 12));
         core.whisper = p.whisper;
@@ -790,7 +793,7 @@ public:
             const float m = sMix.next(), og = sOut.next();
             float outL = (dL * tailGate * (1.0f - m) + sL * m) * og;
             float outR = (dR * tailGate * (1.0f - m) + sR * m) * og;
-            // ---------------- FX rack (Freeze, Repeat, Stutter, Tape Stop)
+            // ---------------- SEQUENCER (Repeat, ratchet / reverse, gate, filter and pan lanes)
             fx.processSample (outL, outR, i);
             // ---------------- WAR ZONE: everything goes out over a battlefield field radio
             // (the radio sits before OUTPUT, so OUTPUT still sets the final level instead of just driving the radio harder)
@@ -840,6 +843,27 @@ public:
     }
 
 private:
+    // SOUND lane: a step can hand the voice to one sound (or none). Demon, Legion and Hell Spawn are read where they
+    // sit in the chain (after the spectral core); Castrato and War Zone at the output. A sound that isn't dialled in
+    // gets a ready-made amount, so picking it on a step always does something.
+    void applyStepSound (Params& q) const
+    {
+        const int a = fx.soundAt (0, core.getLatency()), b = fx.soundAt (0, getLatency());
+        if (a != kSoundAsSet)
+        {
+            if (a == kSoundDemon) { if (q.growl + q.rasp + q.spirits < 1e-3f) { q.growl = 0.45f; q.rasp = 0.35f; q.spirits = 0.6f; } }
+            else q.growl = q.rasp = q.spirits = 0.0f;
+            if (a == kSoundLegion) { if (q.legion < 1e-3f) q.legion = 0.8f; }
+            else q.legion = 0.0f;
+            q.hellSpawnOn = a == kSoundHellSpawn ? 1.0f : 0.0f;
+        }
+        if (b != kSoundAsSet)
+        {
+            q.castratoOn = b == kSoundCastrato ? 1.0f : 0.0f;
+            q.warZoneOn = b == kSoundWarZone ? 1.0f : 0.0f;
+        }
+    }
+
     static float safety (float x)
     {
         if (! std::isfinite (x)) return 0.0f;
