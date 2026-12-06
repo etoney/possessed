@@ -42,6 +42,17 @@ The voice engine auto-matches loudness, so pitch, formant and whisper changes do
 
 The header's demon eyes react to the signal. They glow, dilate, look around and blink.
 
+## Installer (macOS)
+Possessed has its own installer, separate from the Castle Danger Mix System installer. CI builds
+`Possessed-v<version>-macOS-installer.pkg` on every push to `main`, installs it on the CI Mac to check it, and publishes it
+next to the zip on the `downloads-macos` branch. To build it yourself after a Release build: `bash installer/mac/build.sh`.
+
+What it installs: `Possessed.vst3` to `/Library/Audio/Plug-Ins/VST3`, `Possessed.component` to `/Library/Audio/Plug-Ins/Components`,
+and the guides to `/Applications/Castle Danger Music Company/Guides`. The standalone app is not in the installer (it stays in the zip). It clears the
+quarantine flag, resets the Audio Unit cache, and moves a hand-installed copy in `~/Library/Audio/Plug-Ins` aside so the DAW
+doesn't see two. It is unsigned until the Apple Developer ID secrets (the same ones the Mix System installer uses) are added
+to this repo, so the first open needs **System Settings > Privacy & Security > Open Anyway**.
+
 ## Building
 Requirements: CMake 3.22+, Git, and a C++17 compiler (Xcode on macOS, Visual Studio 2022 on Windows). JUCE is downloaded automatically.
 
