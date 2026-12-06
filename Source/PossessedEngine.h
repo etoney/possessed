@@ -106,6 +106,7 @@ struct DelayLine
     int size() const { return mask + 1; }
 };
 
+#include "Legion.h" // LEGION choir (uses the building blocks above)
 #include "WarZone.h"   // the WAR ZONE field-radio stage (uses the helpers above)
 
 //==============================================================================
@@ -302,13 +303,15 @@ private:
     std::array<Voice, 2> voices;
 };
 
+#include "DemonSpirits.h" // DEMON > SPIRITS (uses the building blocks above)
+
 //==============================================================================
 struct Params
 {
     float inputDb = 0;
     float pitch = 0, formant = 0, whisper = 0;
     float layerPitch = -12, layerFormant = 0, layerLevel = 0;
-    float growl = 0, rasp = 0;
+    float growl = 0, rasp = 0, spirits = 0;
     float ringMix = 0, ringFreq = 80;
     int distType = 0; float distDrive = 0;
     int filterType = 0; float cutoff = 2000, resonance = 0.2f;
@@ -341,7 +344,7 @@ public:
         agcCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.12)); agcIn = agcOut = 0; agcGain = 1;
 
         for (auto* s : { &sIn, &sOut, &sMix, &sGrowl, &sRasp, &sRing, &sDrive, &sCut, &sRes, &sWob,
-                         &sLeg, &sSpread, &sRev, &sDelMix, &sDelTime, &sDelFb, &sVerbMix, &sLayer, &sLofi, &sNoise })
+                         &sLeg, &sSpread, &sRev, &sDelMix, &sDelTime, &sDelFb, &sVerbMix, &sLayer, &sLofi, &sNoise, &sSpirits })
             s->setup (sr, 30.0f);
         sDelTime.setup (sr, 250.0f);
         snapSmoothers();
@@ -356,6 +359,7 @@ public:
         creakAttack = 1.0f - std::exp (-1.0f / (float) (sr * 0.0007));
         raspLP.set (sr, 7500.0f); creakKick = burst = 0;
         raspNoiseLP.set (sr, 90.0f);
+        spirits.prepare (sr);
 
         radioHP.set (sr, 450.0f, 0.7f); radioLP.set (sr, 2800.0f, 0.9f);
         fuzzLP.set (sr, 6500.0f); satLP.set (sr, 11000.0f);
@@ -364,8 +368,7 @@ public:
         wobDelay.prepare ((int) (sr * 0.05));
         wobDrift.setup (sr, 6.0f, 0x1234u); wobDrift2.setup (sr, 0.9f, 0x4321u);
 
-        legionDelay.prepare ((int) (sr * 0.12));
-        for (int i = 0; i < kLegion; ++i) legionDrift[(size_t) i].setup (sr, 0.25f + 0.11f * (float) i, 0x51u + (uint32_t) i * 977u);
+        legion.prepare (sr);
 
         const int revMax = (int) (sr * 1.6 * 2.2) + 16;
         revBufL.prepare (revMax); revBufR.prepare (revMax);
@@ -417,7 +420,7 @@ public:
         sCut.reset (p.cutoff); sRes.reset (p.resonance); sWob.reset (p.wobble); sLeg.reset (p.legion);
         sSpread.reset (p.legionSpread); sRev.reset (p.reverseMix); sDelMix.reset (p.delayMix);
         sDelTime.reset (p.delayTime); sDelFb.reset (p.delayFeedback); sVerbMix.reset (p.reverbMix); sLayer.reset (p.layerLevel);
-        sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise);
+        sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise); sSpirits.reset (p.spirits);
         pullWarZone(); warzone.snap();
     }
 
@@ -438,7 +441,7 @@ public:
         sGrowl.t = p.growl; sRasp.t = p.rasp; sRing.t = p.ringMix; sDrive.t = p.distDrive;
         sCut.t = p.cutoff; sRes.t = p.resonance; sWob.t = p.wobble; sLeg.t = p.legion; sSpread.t = p.legionSpread;
         sRev.t = p.reverseMix; sDelMix.t = p.delayMix; sDelTime.t = p.delayTime; sDelFb.t = p.delayFeedback;
-        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel; sLofi.t = p.lofi; sNoise.t = p.lofiNoise;
+        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel; sLofi.t = p.lofi; sNoise.t = p.lofiNoise; sSpirits.t = p.spirits;
 
         const float ringInc = kTwoPi * clampf (p.ringFreq, 1.0f, 5000.0f) / (float) sr;
         const float revLen = clampf (p.reverseLength, 0.1f, 1.5f) * (float) sr;
@@ -531,6 +534,14 @@ public:
                 }
             }
 
+            // ---------------- spirits: whispering, muttering ghosts rising out of the demon voice (added after Legion)
+            float spL = 0.0f, spR = 0.0f;
+            {
+                const float sp = sSpirits.next();
+                spirits.process (w, sp, spL, spR);
+                w *= 1.0f - 0.3f * sp; // the voice steps back a little into the swarm
+            }
+
             // ---------------- ring modulator
             const float rm = sRing.next();
             ringPh += ringInc; if (ringPh > kTwoPi) ringPh -= kTwoPi;
@@ -563,25 +574,21 @@ public:
                 w = w + (wv - w) * clampf (wob * 2.0f, 0, 1);
             }
 
-            // ---------------- legion (crowd of detuned voices) -> stereo
+            // ---------------- legion (chanting choir: detuned crowd, a low choir an octave down, a fifth on top) -> stereo
             float sL = w, sR = w;
-            const float leg = sLeg.next(), spread = sSpread.next();
-            legionDelay.push (w);
-            if (leg > 1e-4f)
             {
-                float accL = 0, accR = 0;
-                for (int v = 0; v < kLegion; ++v)
+                const float leg = sLeg.next(), spread = sSpread.next();
+                float cL = 0, cR = 0;
+                if (legion.process (w, leg, spread, cL, cR))
                 {
-                    const float base = (0.011f + 0.0085f * (float) v) * (float) sr;
-                    const float mod = legionDrift[(size_t) v].next() * (0.0015f + 0.009f * spread) * (float) sr;
-                    const float tap = legionDelay.read (std::max (2.0f, base + mod));
-                    const float pan = (v % 2 == 0 ? -1.0f : 1.0f) * (0.4f + 0.6f * (float) (v / 2) / 2.0f);
-                    accL += tap * (0.5f - 0.5f * pan); accR += tap * (0.5f + 0.5f * pan);
+                    // equal-power: the more voices, the more the original melts into the crowd (never fully gone)
+                    const float a = leg * 1.25f, lg = std::sin (a), keep = std::cos (a);
+                    sL = w * keep + cL * lg;
+                    sR = w * keep + cR * lg;
                 }
-                const float lg = leg * 0.55f;
-                sL = w * (1.0f - 0.3f * leg) + accL * lg;
-                sR = w * (1.0f - 0.3f * leg) + accR * lg;
             }
+
+            sL += spL; sR += spR; // DEMON > SPIRITS
 
             // ---------------- reverse echoes (two windowed backward-reading grains)
             const float rv = sRev.next();
@@ -768,7 +775,7 @@ private:
     WarZoneStage warzone;
     float agcIn = 0, agcOut = 0, agcGain = 1, agcCoef = 0.0005f;
     DelayLine dryL, dryR;
-    Smooth sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;
+    Smooth sSpirits, sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;
     Rng rng { 0xDEADBEEFu };
 
     // growl
@@ -776,6 +783,8 @@ private:
     float envF = 0, envAttack = 0.01f, envRelease = 0.001f, flip1 = 1, flip2 = 1; bool zcHigh = false;
     // rasp
     int creakCount = 0; float burst = 0, creakKick = 0, creakAttack = 0.05f, burstDecay = 0.99f; OnePole raspNoiseLP, raspLP;
+    // spirits
+    DemonSpirits spirits;
     // ring
     float ringPh = 0;
     // distortion
@@ -785,8 +794,7 @@ private:
     // wobble
     DelayLine wobDelay; Drift wobDrift, wobDrift2;
     // legion
-    static constexpr int kLegion = 6;
-    DelayLine legionDelay; std::array<Drift, kLegion> legionDrift;
+    LegionChoir legion;
     // reverse
     DelayLine revBufL, revBufR; float revPhase = 0, lastRevL = 0, lastRevR = 0;
     // delay

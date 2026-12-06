@@ -7,12 +7,12 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 |---|---|
 | **Voice** | Phase-vocoder **Pitch** shift (±24 st) with independent **Formant** shift (±12 st, cepstral envelope). Low formants give a huge throat, high formants give a small child. **Whisper** scrambles the phase so the voice turns into a breathy, pitchless whisper |
 | **Layer** | A second voice from the same analysis, with its own pitch, formant and level. Use it for a demon an octave below or a ghost an octave above |
-| **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation |
+| **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation. **Spirits**: a 12-band noise vocoder turns the voice into a whisper that keeps the words, then six muttering spirits (drifting delays 70–860 ms, random swells, panned wide, dark feedback for a lingering tail) scatter it around you |
 | **Ring Mod** | Metallic, inhuman sidebands (5 Hz – 2 kHz) |
 | **Distort** | Tube, Fuzz, Bitcrush, Radio (band-limited, clipped, crackling), or Saturate (warm tape-style grit that keeps the words clear) |
 | **Filter** | Low-, band- or high-pass resonant filter |
 | **Wobble** | Seasick tape warble and flutter |
-| **Legion** | Six drifting, detuned copies spread across the stereo field ("we are many") |
+| **Legion** | A chanting choir of the damned ("we are many"), voiced on a low Latin demon-chant recording. **Voices** brings in five out-of-tune singers first, then a low choir an octave down, then a voice a fifth above (parallel organum). Each singer is a grain pitch shifter with its own detune, slow pitch and loudness drift, late entry and tone; the low end stays centred while the choir fills the sides. **Spread** sets how out of tune, how ragged and how wide they are. Loudness stays the same as you turn it up. The **Legion** preset pairs it with a ~4.6 s cathedral tail |
 | **Reverse** | Backwards echoes that swell into each word |
 | **Delay** | Four types: **Digital** (clean), **Ping-Pong**, **Analog** (darker, saturating repeats with clock drift), **Tape** (wow and flutter, warm and degrading) |
 | **Reverb** | 8-line FDN reverb (tails up to ~14 s) |

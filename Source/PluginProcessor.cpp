@@ -47,6 +47,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("layerLevel", "Layer Level", 0, 1, 0);
     add ("growl", "Growl", 0, 1, 0);
     add ("rasp", "Rasp", 0, 1, 0);
+    add ("spirits", "Spirits", 0, 1, 0);
     add ("ringMix", "Ring Mix", 0, 1, 0);
     add ("ringFreq", "Ring Freq", 5, 2000, 80, 150, "Hz");
     choice ("distType", "Distortion Type", { "Tube", "Fuzz", "Bitcrush", "Radio", "Saturate" }, 0);
@@ -94,7 +95,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("diveTime", "Dive Time", 0.05f, 4, 1, 0.8f, "s");
     add ("outputDb", "Output", -36, 12, 0, -1, "dB");
 
-    // ---- WAR ZONE: battlefield field radio (added in 1.5.0, kept last so existing automation is untouched)
+    // ---- WAR ZONE: battlefield field radio (added in 1.6.0, kept last so existing automation is untouched)
     toggle ("warZoneOn", "War Zone On", false);
     add ("warZoneSquelch", "War Zone Squelch", 0, 1, 0.5f);
     add ("warZoneCrunch", "War Zone Crunch", 0, 1, 0.55f);

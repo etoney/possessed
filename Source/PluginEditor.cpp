@@ -456,7 +456,7 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 
     sec ("VOICE",   { makeKnob ("pitch", "Pitch", true), makeKnob ("formant", "Formant", true), makeKnob ("whisper", "Whisper") });
     sec ("LAYER",   { makeKnob ("layerPitch", "Pitch"), makeKnob ("layerFormant", "Formant"), makeKnob ("layerLevel", "Level") });
-    sec ("DEMON",   { makeKnob ("growl", "Growl", true), makeKnob ("rasp", "Rasp", true) });
+    sec ("DEMON",   { makeKnob ("growl", "Growl", true), makeKnob ("rasp", "Rasp", true), makeKnob ("spirits", "Spirits", true) });
     sec ("RING MOD", { makeKnob ("ringMix", "Mix"), makeKnob ("ringFreq", "Freq") });
     sec ("DISTORT", { makeKnob ("distDrive", "Drive") }, &distTypeBox);
     sec ("FILTER",  { makeKnob ("cutoff", "Cutoff"), makeKnob ("resonance", "Reso") }, &filterTypeBox);
@@ -625,7 +625,7 @@ void PossessedEditor::resized()
     auto row1 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row2 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row3 = r;
-    auto a = split (row1, { 3.2f, 3.0f, 2.2f });
+    auto a = split (row1, { 3.0f, 2.8f, 2.6f });
     for (int i = 0; i < 3; ++i) layoutSection (sections[(size_t) i], a[(size_t) i]);
     auto b = split (row2, { 1.7f, 2.15f, 2.3f, 1.0f, 3.25f });
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (3 + i)], b[(size_t) i]);
