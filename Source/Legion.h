@@ -10,14 +10,9 @@
 //
 // Each singer is a two-grain delay-line pitch shifter with a fixed detune, a slow pitch
 // and loudness drift, its own entry delay, tone and place in the stereo field.
+// Included from PossessedEngine.h inside namespace poss, after DelayLine/OnePole/Drift.
 #pragma once
-#include <algorithm>
-#include <array>
-#include <cmath>
-#include <cstdint>
 
-namespace poss
-{
 class LegionChoir
 {
 public:
@@ -109,4 +104,3 @@ private:
     std::array<State, kVoices> st;
     OnePole sideHP;
 };
-} // namespace poss

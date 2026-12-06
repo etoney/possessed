@@ -106,6 +106,8 @@ struct DelayLine
     int size() const { return mask + 1; }
 };
 
+#include "Legion.h" // LEGION choir (uses the building blocks above)
+
 //==============================================================================
 // Radix-2 complex FFT (unnormalised inverse)
 class FFT
@@ -300,12 +302,6 @@ private:
     std::array<Voice, 2> voices;
 };
 
-} // namespace poss
-
-#include "Legion.h"
-
-namespace poss
-{
 //==============================================================================
 struct Params
 {
