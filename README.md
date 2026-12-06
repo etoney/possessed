@@ -12,7 +12,7 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 | **Distort** | Tube, Fuzz, Bitcrush, Radio (band-limited, clipped, crackling), or Saturate (warm tape-style grit that keeps the words clear) |
 | **Filter** | Low-, band- or high-pass resonant filter |
 | **Wobble** | Seasick tape warble and flutter |
-| **Legion** | Six drifting, detuned copies spread across the stereo field ("we are many") |
+| **Legion** | A chanting choir of the damned ("we are many"), voiced on a low Latin demon-chant recording. **Voices** brings in five out-of-tune singers first, then a low choir an octave down, then a voice a fifth above (parallel organum). Each singer is a grain pitch shifter with its own detune, slow pitch and loudness drift, late entry and tone; the low end stays centred while the choir fills the sides. **Spread** sets how out of tune, how ragged and how wide they are. Loudness stays the same as you turn it up. The **Legion** preset pairs it with a ~4.6 s cathedral tail |
 | **Reverse** | Backwards echoes that swell into each word |
 | **Delay** | Four types: **Digital** (clean), **Ping-Pong**, **Analog** (darker, saturating repeats with clock drift), **Tape** (wow and flutter, warm and degrading) |
 | **Reverb** | 8-line FDN reverb (tails up to ~14 s) |
