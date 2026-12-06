@@ -300,6 +300,12 @@ private:
     std::array<Voice, 2> voices;
 };
 
+} // namespace poss
+
+#include "Legion.h"
+
+namespace poss
+{
 //==============================================================================
 struct Params
 {
@@ -359,8 +365,7 @@ public:
         wobDelay.prepare ((int) (sr * 0.05));
         wobDrift.setup (sr, 6.0f, 0x1234u); wobDrift2.setup (sr, 0.9f, 0x4321u);
 
-        legionDelay.prepare ((int) (sr * 0.12));
-        for (int i = 0; i < kLegion; ++i) legionDrift[(size_t) i].setup (sr, 0.25f + 0.11f * (float) i, 0x51u + (uint32_t) i * 977u);
+        legion.prepare (sr);
 
         const int revMax = (int) (sr * 1.6 * 2.2) + 16;
         revBufL.prepare (revMax); revBufR.prepare (revMax);
@@ -542,24 +547,18 @@ public:
                 w = w + (wv - w) * clampf (wob * 2.0f, 0, 1);
             }
 
-            // ---------------- legion (crowd of detuned voices) -> stereo
+            // ---------------- legion (chanting choir: detuned crowd, a low choir an octave down, a fifth on top) -> stereo
             float sL = w, sR = w;
-            const float leg = sLeg.next(), spread = sSpread.next();
-            legionDelay.push (w);
-            if (leg > 1e-4f)
             {
-                float accL = 0, accR = 0;
-                for (int v = 0; v < kLegion; ++v)
+                const float leg = sLeg.next(), spread = sSpread.next();
+                float cL = 0, cR = 0;
+                if (legion.process (w, leg, spread, cL, cR))
                 {
-                    const float base = (0.011f + 0.0085f * (float) v) * (float) sr;
-                    const float mod = legionDrift[(size_t) v].next() * (0.0015f + 0.009f * spread) * (float) sr;
-                    const float tap = legionDelay.read (std::max (2.0f, base + mod));
-                    const float pan = (v % 2 == 0 ? -1.0f : 1.0f) * (0.4f + 0.6f * (float) (v / 2) / 2.0f);
-                    accL += tap * (0.5f - 0.5f * pan); accR += tap * (0.5f + 0.5f * pan);
+                    // equal-power: the more voices, the more the original melts into the crowd (never fully gone)
+                    const float a = leg * 1.25f, lg = std::sin (a), keep = std::cos (a);
+                    sL = w * keep + cL * lg;
+                    sR = w * keep + cR * lg;
                 }
-                const float lg = leg * 0.55f;
-                sL = w * (1.0f - 0.3f * leg) + accL * lg;
-                sR = w * (1.0f - 0.3f * leg) + accR * lg;
             }
 
             // ---------------- reverse echoes (two windowed backward-reading grains)
@@ -761,8 +760,7 @@ private:
     // wobble
     DelayLine wobDelay; Drift wobDrift, wobDrift2;
     // legion
-    static constexpr int kLegion = 6;
-    DelayLine legionDelay; std::array<Drift, kLegion> legionDrift;
+    LegionChoir legion;
     // reverse
     DelayLine revBufL, revBufR; float revPhase = 0, lastRevL = 0, lastRevR = 0;
     // delay

@@ -93,8 +93,16 @@ IN / OUT
 -------------------------------------------------------------------------------
 LEGION / REVERSE / DELAY / REVERB / LO-FI
 -------------------------------------------------------------------------------
-  LEGION     VOICES: a crowd of drifting, detuned copies ("we are many").
-             SPREAD: how far apart they drift.
+  LEGION     A chanting choir of the damned ("we are many").
+             VOICES: how many join in. Low settings add a few out-of-tune
+             singers around you; past about 40% a low choir joins an
+             octave below, and near the top a voice sings a fifth above,
+             like a dark Latin chant. The level stays the same as you turn
+             it up: your own voice melts into the crowd.
+             SPREAD: how out of tune, ragged and wide the choir is. Low =
+             a tight, spooky unison; high = a sour, sprawling mob.
+             Tip: the LEGION preset adds a long cathedral reverb (REVERB
+             SIZE about 65%) to sound like the chant it was modelled on.
   REVERSE    MIX and LENGTH: backwards echoes that swell into each word.
   DELAY      Type menu: Digital, Ping-Pong, Analog (darker, gritty repeats),
              Tape (wobbling, warm, degrading). MIX, TIME, FEEDBACK.
