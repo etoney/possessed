@@ -113,10 +113,10 @@ LEGION
   65%) to sound like the chant it was modelled on.
 
 -------------------------------------------------------------------------------
-CASTRATO  (an angel on an old Victrola record)
+CASTRATO  (your voice trapped on an old Victrola record)
 -------------------------------------------------------------------------------
-Turns the voice into a high, pure, otherworldly singer playing back on a
-scratchy early-1900s gramophone. It was modelled on Alessandro Moreschi's 1904
+Your voice trapped on a scratchy early-1900s gramophone record, pitched up
+and haunting. It was modelled on Alessandro Moreschi's 1904
 "Ave Maria", the only recording of a castrato singer: a narrow horn sound
 centred around 800 Hz, nothing much below 200 Hz or above 4.5 kHz, a few
 clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
@@ -144,7 +144,7 @@ clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
 
   Tips: Castrato sits after the main voice, the effects and the sequencer,
   so everything (delay, reverb, stutter) ends up "on the record". Turn HORN,
-  SCRATCH and HISS down for a cleaner angelic voice, or HALO down for a dry,
+  SCRATCH and HISS down for a cleaner, purer voice, or HALO down for a dry,
   close 1904 sound. Castrato adds no extra latency.
 
 

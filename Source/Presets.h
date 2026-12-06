@@ -82,7 +82,7 @@ inline const std::vector<Preset>& factoryPresets()
                              { "filterType", 1 }, { "cutoff", 4500 }, { "resonance", 0.1f },
                              { "reverbType", 1 }, { "reverbReverse", 1 }, { "reverbMix", 0.5f }, { "reverbSize", 0.8f }, { "mix", 0.9f } } },
 
-        // ---- CASTRATO: the voice on an old gramophone record, pitched up into something angelic
+        // ---- CASTRATO: the voice on an old gramophone record, pitched up and haunting
         { "Castrato", "CASTRATO", { { "outputDb", -1.0f }, { "castratoOn", 1 }, { "castratoShift", 7 }, { "castratoHalo", 0.5f }, { "castratoHorn", 0.7f },
                         { "castratoScratch", 0.4f }, { "castratoHiss", 0.35f }, { "castratoWow", 0.3f } } },
         { "Gramophone Seraph", "CASTRATO", { { "outputDb", -1.5f }, { "castratoOn", 1 }, { "castratoShift", 12 }, { "formant", -1.5f }, { "castratoHalo", 0.8f }, { "castratoHorn", 0.9f },
