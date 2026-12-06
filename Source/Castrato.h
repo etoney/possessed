@@ -1,4 +1,4 @@
-// POSSESSED — CASTRATO: the voice as an early-1900s gramophone record, with an angelic halo.
+// POSSESSED — CASTRATO: the voice as an early-1900s gramophone record, pitched up and haunting, with a shimmering halo.
 //
 // Modelled on signal analysis of Alessandro Moreschi's 1904 "Ave Maria" (the only castrato ever recorded):
 //   * band-limited acoustic horn: almost nothing under ~200 Hz, a broad resonance around 800 Hz (the -10 dB band
