@@ -70,6 +70,13 @@ DEMON
 -------------------------------------------------------------------------------
   GROWL      Adds sub-octaves: one octave down, then two as you turn it up.
   RASP       Creaky vocal-fry rattle and roughness.
+  SPIRITS    A swarm of whispering, muttering ghosts rising out of your
+             voice. Your words come back as whispers from six spirits at
+             different distances, drifting in and out, spread wide across
+             the stereo field, and they keep murmuring for a moment after
+             you stop. The voice steps back a little as you turn it up.
+             The DEMON preset uses it; try 30-50% for a haunted undertone,
+             or 100% with REVERB for a room full of spirits.
 
 -------------------------------------------------------------------------------
 RING MOD / DISTORT / FILTER / WOBBLE
