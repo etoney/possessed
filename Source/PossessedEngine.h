@@ -765,7 +765,15 @@ public:
             // ---------------- FX rack (Freeze, Repeat, Stutter, Tape Stop)
             fx.processSample (outL, outR, i);
             // ---------------- WAR ZONE: everything goes out over a battlefield field radio
-            warzone.process (monoIn, outL, outR);
+            // (the radio sits before OUTPUT, so OUTPUT still sets the final level instead of just driving the radio harder)
+            if (warzone.isActive())
+            {
+                const float inv = 1.0f / std::max (og, 1e-4f);
+                outL *= inv; outR *= inv;
+                warzone.process (monoIn, outL, outR);
+                outL *= og; outR *= og;
+            }
+            else warzone.process (monoIn, outL, outR); // bypassed: just keeps its key detector's history current
             // ---------------- CASTRATO: the whole thing played back on an old gramophone, with its halo
             castrato.process (outL, outR);
             // ---------------- global Lo-Fi (worn-out tape / cheap recorder) + noise

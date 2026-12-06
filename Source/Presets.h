@@ -103,14 +103,14 @@ inline const std::vector<Preset>& factoryPresets()
                                    { "reverbMix", 0.1f }, { "reverbSize", 0.2f } } },
 
         // ---- WAR ZONE: a voice on a battlefield field radio (PTT clicks, squelch, static, combat under the voice)
-        { "War Zone", "WAR ZONE", { { "outputDb", -2.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.5f }, { "warZoneCrunch", 0.55f },
+        { "War Zone", "WAR ZONE", { { "outputDb", 0.7f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.5f }, { "warZoneCrunch", 0.55f },
                         { "warZoneStatic", 0.4f }, { "warZoneCombat", 0.5f }, { "warZoneDropout", 0.25f }, { "warZonePtt", 0 } } },
         // the last call from a unit that's being overrun: shouting into a dying handset with the battle right on top of it
-        { "Last Transmission", "WAR ZONE", { { "outputDb", -5.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.55f }, { "warZoneCrunch", 0.75f },
+        { "Last Transmission", "WAR ZONE", { { "outputDb", -2.9f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.55f }, { "warZoneCrunch", 0.75f },
                                  { "warZoneStatic", 0.5f }, { "warZoneCombat", 0.85f }, { "warZoneDropout", 0.45f }, { "warZonePtt", 0 },
                                  { "pitch", -1 }, { "rasp", 0.15f }, { "reverbMix", 0.1f }, { "reverbSize", 0.3f } } },
         // a dead station that still picks up voices: no battle, just static, fading reception and ghostly repeats
-        { "Static From Beyond", "WAR ZONE", { { "outputDb", 3.5f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.4f }, { "warZoneCrunch", 0.4f },
+        { "Static From Beyond", "WAR ZONE", { { "outputDb", 3.0f }, { "warZoneOn", 1 }, { "warZoneSquelch", 0.4f }, { "warZoneCrunch", 0.4f },
                                   { "warZoneStatic", 0.8f }, { "warZoneCombat", 0.0f }, { "warZoneDropout", 0.55f }, { "warZonePtt", 1 },
                                   { "pitch", -3 }, { "formant", -1 }, { "wobble", 0.35f }, { "spirits", 0.2f },
                                   { "delayType", 3 }, { "delayMix", 0.2f }, { "delayTime", 300 }, { "delayFeedback", 0.35f },
