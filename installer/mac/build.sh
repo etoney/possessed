@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Builds the standalone Possessed installer for macOS: Possessed-v<version>-macOS-installer.pkg
-# Run on macOS after the Release build (VST3 and AU targets; the standalone app is not in this installer). Usage: bash installer/mac/build.sh
+# Builds Possessed's own installer for macOS: Possessed-v<version>-macOS-installer.pkg
+# Run on macOS after the Release build (VST3 and AU targets; there is no standalone app). Usage: bash installer/mac/build.sh
 # Possessed ships on its own: it is NOT part of the CDMC_master_system_installer (that one is only the Mix System).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -9,7 +9,7 @@ R=build/Possessed_artefacts/Release
 OUT="Possessed-v${VER}-macOS-installer.pkg"
 APPDIR="Applications/Castle Danger Music Company"
 B=build-installer
-for b in "$R/VST3/Possessed.vst3" "$R/AU/Possessed.component"; do   # no standalone app in this installer
+for b in "$R/VST3/Possessed.vst3" "$R/AU/Possessed.component"; do
   [ -d "$b" ] || { echo "::error::$b is missing: build Possessed_VST3 and Possessed_AU first"; exit 1; }
 done
 rm -rf build-installer && mkdir -p "$B/pkgs" "$B/resources"
