@@ -6,35 +6,48 @@
 Possessed is an insert effect. Put it on a vocal track (or any track: guitar,
 synth, drums) like you would an EQ or a reverb.
 
-Controls are listed top to bottom, left to right, the way they're laid out on
-the plugin.
+The plugin is laid out in three labelled sections, and this guide follows
+it top to bottom, left to right:
+
+  SOUNDS      (top)     the voice characters: Demon, Legion, Castrato,
+                        Hell Spawn and War Zone
+  EFFECTS     (middle)  shape the voice, dirty it, put it in a room
+  SEQUENCER   (bottom)  the tempo-synced stutter and the performance FX
+
+Start with a sound (or a preset built on one), then season it with the
+effects and play it with the sequencer.
 
 Tip: double-click a value readout under a knob to type an exact number
 (e.g. "-12 st", "350 ms", "2.5 kHz", "40%").
 
 Latency: Possessed delays the audio by 2048 samples (about 43 ms at 48 kHz)
 and reports it to your DAW, which compensates automatically. You'll hear the
-delay only if you monitor a live microphone through it.
+delay only if you monitor a live microphone through it. HELL SPAWN in
+Lookahead mode adds 0.6 s more (see below); set it to Live for tracking.
 
 
 -------------------------------------------------------------------------------
 HEADER
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
-      17 factory sounds, plus your own saved presets under USER PRESETS.
-      The < and > arrows step through both lists.
+      The factory presets are grouped by the SOUND they're built on, plus
+      your own saved presets under USER PRESETS. The < and > arrows step
+      through both lists.
 
-      Init (Clean)        Demon               Lizzy's Playhouse   The Haunting
-      Possessed           Legion              Hellhound           The Entity
-      Static From Beyond  Old Witch           Siren of the Dead   Ventriloquist Dummy
-      Behind You          The Drowned         Found Footage       Cult Chant
-      Wendigo
+      Init (Clean)
+      DEMON      Demon, Hellhound, Possessed, Behind You, The Haunting,
+                 Old Witch, Wendigo
+      LEGION     Legion, Cult Chant, The Entity, The Drowned
+      CASTRATO   Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
+      HELL SPAWN Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
+      WAR ZONE   War Zone, Last Transmission, Static From Beyond
 
-      Factory presets keep your INPUT knob and leave the FX RACK alone, so a
-      stutter pattern you've programmed survives preset browsing.
+      Factory presets keep your INPUT knob and leave the SEQUENCER section
+      alone, so a stutter pattern you've programmed survives preset browsing.
 
   SAVE PRESET...
-      Saves every setting (including the FX rack) under a name you type.
+      Saves every setting (including the SEQUENCER section) under a name
+      you type.
       Saving with an existing name asks before replacing it.
 
   DELETE
@@ -48,6 +61,156 @@ HEADER
   THE EYES
       Glow brighter and widen with your signal level. Just for fun (and fear).
 
+
+===============================================================================
+SOUNDS  (top section)
+===============================================================================
+The voice characters. Each sound has its own plate, and a plate glows while
+its sound is in use. Demon and Legion are in use whenever one of their knobs
+is up; Castrato, Hell Spawn and War Zone have their own glowing ON switch,
+a normal plugin parameter you can automate. Sounds can be combined.
+
+-------------------------------------------------------------------------------
+DEMON
+-------------------------------------------------------------------------------
+  GROWL      Adds sub-octaves: one octave down, then two as you turn it up.
+  RASP       Creaky vocal-fry rattle and roughness.
+  SPIRITS    A swarm of whispering, muttering ghosts rising out of your
+             voice. Your words come back as whispers from six spirits at
+             different distances, drifting in and out, spread wide across
+             the stereo field, and they keep murmuring for a moment after
+             you stop. The voice steps back a little as you turn it up.
+             The DEMON preset uses it; try 30-50% for a haunted undertone,
+             or 100% with REVERB for a room full of spirits.
+
+-------------------------------------------------------------------------------
+LEGION
+-------------------------------------------------------------------------------
+  A chanting choir of the damned ("we are many").
+  VOICES     How many join in. Low settings add a few out-of-tune singers
+             around you; past about 40% a low choir joins an octave below,
+             and near the top a voice sings a fifth above, like a dark Latin
+             chant. The level stays the same as you turn it up: your own
+             voice melts into the crowd.
+  SPREAD     How out of tune, ragged and wide the choir is. Low = a tight,
+             spooky unison; high = a sour, sprawling mob.
+  Tip: the LEGION preset adds a long cathedral reverb (REVERB SIZE about
+  65%) to sound like the chant it was modelled on.
+
+-------------------------------------------------------------------------------
+CASTRATO  (an angel on an old Victrola record)
+-------------------------------------------------------------------------------
+Turns the voice into a high, pure, otherworldly singer playing back on a
+scratchy early-1900s gramophone. It was modelled on Alessandro Moreschi's 1904
+"Ave Maria", the only recording of a castrato singer: a narrow horn sound
+centred around 800 Hz, nothing much below 200 Hz or above 4.5 kHz, a few
+clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
+20 dB under the voice, and a slow pitch wander from the turntable.
+
+  ON         Engages Castrato (glows while on). It's a normal plugin
+             parameter, so you can automate it. Castrato settings are saved
+             with presets. Pick the CASTRATO or GRAMOPHONE SERAPH preset for a
+             ready-made sound.
+  SHIFT      -12 to +24 semitones, added to the VOICE and LAYER pitch while
+             Castrato is on. The formants rise about a third as much, so it
+             sounds like a high adult voice, not a chipmunk. +7 to +12 is the
+             castrato range for most male voices; women's voices usually need
+             less (+3 to +5).
+  HALO       The ethereal part: drifting doubled voices that glow like a
+             small choir, plus a shimmer reverb that climbs an octave as it
+             rings around the room the record is playing in.
+  HORN       How narrow and honky the gramophone horn is. Low = a gentle,
+             old-radio tone. High = a tin horn with no bass and no top.
+  SCRATCH    Clicks, pops and the scratch that comes round once per turn.
+  HISS       Shellac surface hiss. It keeps playing between phrases, like a
+             real record.
+  WOW        Turntable wow (the record is a little off-centre) and flutter.
+             Up to about +/- 20 cents of slow pitch wander.
+
+  Tips: Castrato sits after the main voice, the effects and the sequencer,
+  so everything (delay, reverb, stutter) ends up "on the record". Turn HORN,
+  SCRATCH and HISS down for a cleaner angelic voice, or HALO down for a dry,
+  close 1904 sound. Castrato adds no extra latency.
+
+
+-------------------------------------------------------------------------------
+HELL SPAWN  (a possessed child)
+-------------------------------------------------------------------------------
+  A whole sound in one section: an innocent child's voice with a demon
+  underneath, whispers around your head and ghostly breaths swelling into
+  every word. Click ON (or load the HELL SPAWN preset) and it works at its
+  default settings. It's built for any singer: an adult voice gets lifted
+  toward a child, a real child can turn CHILD down to 0.
+
+  ON         Engages it (automatable, fades in and out without clicks).
+             While it's on it takes over the LAYER voice for the demon.
+  CHILD      0 to +12 semitones. Lifts the voice's pitch and throat
+             (formant) toward a child. +5 suits most adult voices; less
+             for a high voice, 0 for an actual child.
+  DEMON      The sub-harmonic layer: the same words an octave below, with
+             the throat pushed the wrong way so it sounds like an unnatural
+             resonance rather than just a deep voice. Also feeds a 45 Hz
+             ring mod for a metallic, vibrating growl. Light tape
+             saturation glues child and demon onto one set of vocal cords.
+  AIR        A whisper layer: the top of the voice (above ~2.5 kHz),
+             compressed hard so breaths and consonants hiss through, plus a
+             little breath noise, split left and right to wrap around the
+             listener's head. Keep it low and it sits quietly underneath.
+  POLTERGEIST  The reverse-reverb swell: a dark hall played backwards that
+             swells into each word like a ghostly intake of breath. Turning
+             it up makes the swell louder and longer (0.25 - 0.55 s).
+  DARK       Rolls the high end off the reverb and delay tails (and the
+             swell) so the space feels cavernous and underground.
+  MENU       Lookahead or Live, for the POLTERGEIST swell:
+             Lookahead  The swell starts BEFORE each word and peaks as the
+                        word lands, like printing a reversed reverb by hand.
+                        To hear the word coming, Possessed delays the audio
+                        0.6 s more and tells your DAW, which lines it back up
+                        on playback (Fender Studio Pro, Logic, Ableton and
+                        others do this automatically). Use it for mixing.
+             Live       No extra delay, so you can sing through it. The
+                        swell rises behind each word instead and cuts off,
+                        swelling into the next word in a phrase.
+
+  The rest of the plugin still works on top: REVERB adds the hall around it,
+  RING MOD / DISTORT / LEGION etc. go further.
+
+-------------------------------------------------------------------------------
+WAR ZONE  (the voice over a battlefield field radio)
+-------------------------------------------------------------------------------
+  ON switch: its own glowing switch (automatable, saved with presets). When it's
+  on, everything goes out over a cheap, overloaded field radio, and the radio
+  keys itself from your voice:
+    - a push-to-talk click and a burst of white noise just BEFORE your first
+      word (Possessed reads ahead into its own latency to get it there)
+    - carrier static under the voice that swells when you talk
+    - a squelch tail ("chhh-k") the instant you stop
+    - the battle around the radio operator, picked up by the mic and crushed
+      through the same radio as your voice
+  The red TX lamp lights while the radio is transmitting. Between
+  transmissions the radio is silent. Every sound is made inside the plugin.
+
+  PTT (menu)   Click + Tail: click and noise burst at the start, squelch tail
+               at the end. Tail Only: just the tail. Off: no clicks or tails.
+  SQUELCH      How hard the squelch gate chops between words, and how loud
+               you need to be to key the radio. Turn it down if quiet words
+               go missing, up if breaths or room noise key the radio.
+  CRUNCH       Compression, overdrive and hard clipping of the transceiver.
+               High = a handheld overloading when someone yells.
+  STATIC       Carrier hiss and crackle under the voice.
+  COMBAT       Distant explosions, muffled gunfire, helicopter passes and
+               wind, mixed under the voice before the radio. 0 = none.
+  DROPOUT      Bad reception: syllables drop out, stutter or garble at
+               random, and the signal fades. 0 = a clean link.
+
+  Tip: put DELAY or REVERB after it in your DAW for a radio in a bunker.
+
+
+===============================================================================
+EFFECTS  (middle section)
+===============================================================================
+The building blocks every sound runs through. Top row: the voice and its
+colour. Bottom row: echoes, space, lo-fi and levels.
 
 -------------------------------------------------------------------------------
 VOICE  (the main transformed voice)
@@ -66,19 +229,6 @@ LAYER  (a second voice from the same performance)
                     under you, or an octave above for a ghost.
 
 -------------------------------------------------------------------------------
-DEMON
--------------------------------------------------------------------------------
-  GROWL      Adds sub-octaves: one octave down, then two as you turn it up.
-  RASP       Creaky vocal-fry rattle and roughness.
-  SPIRITS    A swarm of whispering, muttering ghosts rising out of your
-             voice. Your words come back as whispers from six spirits at
-             different distances, drifting in and out, spread wide across
-             the stereo field, and they keep murmuring for a moment after
-             you stop. The voice steps back a little as you turn it up.
-             The DEMON preset uses it; try 30-50% for a haunted undertone,
-             or 100% with REVERB for a room full of spirits.
-
--------------------------------------------------------------------------------
 RING MOD / DISTORT / FILTER / WOBBLE
 -------------------------------------------------------------------------------
   RING MOD     MIX and FREQ (5 Hz - 2 kHz). Low = stuttery and robotic,
@@ -91,25 +241,8 @@ RING MOD / DISTORT / FILTER / WOBBLE
   WOBBLE       WARBLE: seasick tape-style pitch wobble.
 
 -------------------------------------------------------------------------------
-IN / OUT
+REVERSE / DELAY / REVERB / LO-FI
 -------------------------------------------------------------------------------
-  INPUT      Gain into the plugin (affects how hard distortion is hit).
-  DRY/WET    Blend of your untouched voice and the processed one.
-  OUTPUT     Final level. Meters show input and output.
-
--------------------------------------------------------------------------------
-LEGION / REVERSE / DELAY / REVERB / LO-FI
--------------------------------------------------------------------------------
-  LEGION     A chanting choir of the damned ("we are many").
-             VOICES: how many join in. Low settings add a few out-of-tune
-             singers around you; past about 40% a low choir joins an
-             octave below, and near the top a voice sings a fifth above,
-             like a dark Latin chant. The level stays the same as you turn
-             it up: your own voice melts into the crowd.
-             SPREAD: how out of tune, ragged and wide the choir is. Low =
-             a tight, spooky unison; high = a sour, sprawling mob.
-             Tip: the LEGION preset adds a long cathedral reverb (REVERB
-             SIZE about 65%) to sound like the chant it was modelled on.
   REVERSE    MIX and LENGTH: backwards echoes that swell into each word.
   DELAY      Type menu: Digital, Ping-Pong, Analog (darker, gritty repeats),
              Tape (wobbling, warm, degrading). MIX, TIME, FEEDBACK.
@@ -119,9 +252,47 @@ LEGION / REVERSE / DELAY / REVERB / LO-FI
              crushes bits and sample rate as you turn it up.
              NOISE: tape hiss and crackle.
 
+-------------------------------------------------------------------------------
+IN / OUT
+-------------------------------------------------------------------------------
+  INPUT      Gain into the plugin (affects how hard distortion is hit).
+  DRY/WET    Blend of your untouched voice and the processed one.
+  OUTPUT     Final level. Meters show input and output.
+
+
+-------------------------------------------------------------------------------
+WAR ZONE  (the voice over a battlefield field radio)
+-------------------------------------------------------------------------------
+  Has its own glowing ON switch (automatable, saved with presets). When it's
+  on, everything goes out over a cheap, overloaded field radio, and the radio
+  keys itself from your voice:
+    - a push-to-talk click and a burst of white noise just BEFORE your first
+      word (Possessed reads ahead into its own latency to get it there)
+    - carrier static under the voice that swells when you talk
+    - a squelch tail ("chhh-k") the instant you stop
+    - the battle around the radio operator, picked up by the mic and crushed
+      through the same radio as your voice
+  The red TX lamp lights while the radio is transmitting. Between
+  transmissions the radio is silent. Every sound is made inside the plugin.
+
+  PTT (menu)   Click + Tail: click and noise burst at the start, squelch tail
+               at the end. Tail Only: just the tail. Off: no clicks or tails.
+  SQUELCH      How hard the squelch gate chops between words, and how loud
+               you need to be to key the radio. Turn it down if quiet words
+               go missing, up if breaths or room noise key the radio.
+  CRUNCH       Compression, overdrive and hard clipping of the transceiver.
+               High = a handheld overloading when someone yells.
+  STATIC       Carrier hiss and crackle under the voice.
+  COMBAT       Distant explosions, muffled gunfire, helicopter passes and
+               wind, mixed under the voice before the radio. 0 = none.
+  DROPOUT      Bad reception: syllables drop out, stutter or garble at
+               random, and the signal fades. 0 = a clean link.
+
+  Tip: put DELAY or REVERB after it in your DAW for a radio in a bunker.
+
 
 ===============================================================================
-FX RACK  (bottom row)
+SEQUENCER  (bottom section)
 ===============================================================================
 Each effect has a glowing ON switch. The switches are normal plugin
 parameters: automate them in your DAW to hit an effect on an exact word or

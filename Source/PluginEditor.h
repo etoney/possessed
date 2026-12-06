@@ -119,7 +119,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> distTypeAtt, filterTypeAtt, delayTypeAtt;
     DemonEyes eyes;
     juce::Image background, logoImage;
-    juce::Rectangle<int> eyesWell, logoArea, badgeArea, crestArea, presetArea, stripeArea, rackLabelArea;
+    juce::Rectangle<int> eyesWell, logoArea, badgeArea, crestArea, presetArea, stripeArea;
     juce::Rectangle<int> meterArea;
 
     // ---- FX rack
@@ -128,11 +128,41 @@ private:
     std::array<StepButton, 16> steps;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 16> stepAtts;
     PowerButton tailsButton { "TAILS" };
+    // HELL SPAWN swell mode menu (Lookahead / Live); its ON switch lives on its sound plate
+    juce::ComboBox hellSpawnSwellBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> hellSpawnSwellAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tailsAtt;
     juce::ComboBox stutterRateBox, repeatLengthBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> stutterRateAtt, repeatLengthAtt;
     std::array<std::vector<Knob*>, 5> fxKnobs;
     juce::Rectangle<int> stepArea;
+
+    // ---- SOUNDS: the voice characters, one plate each. A plate with an ON switch (Castrato, Hell Spawn,
+    // War Zone) is engaged by it; the knob-only sounds (Demon, Legion) count as engaged when a knob is up.
+    struct SoundPlate
+    {
+        juce::String title, onParam;
+        std::vector<Knob*> knobs, engageKnobs;
+        juce::ComboBox* combo = nullptr;
+        std::unique_ptr<PowerButton> power;
+        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> att;
+        juce::Rectangle<int> bounds, badge;
+        bool wasOn = false;
+        bool engaged() const;
+    };
+    std::vector<std::unique_ptr<SoundPlate>> soundPlates;
+    SoundPlate* addSound (const juce::String& title, const juce::String& onParam, std::vector<Knob*> ks, std::vector<Knob*> engageKs = {});
+    void layoutSound (SoundPlate&, juce::Rectangle<int>);
+    void drawCastratoBadge (juce::Graphics&, juce::Rectangle<float>, float scale);
+
+    // the three stencilled section bands: SOUNDS, EFFECTS, SEQUENCER
+    std::array<juce::Rectangle<int>, 3> bandAreas;
+
+    // WAR ZONE extras: its push-to-talk menu and the TX lamp in its title bar (lit while the radio transmits)
+    juce::ComboBox warZonePttBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> warZonePttAtt;
+    juce::Rectangle<int> warZoneLamp;
+    bool warZoneTxShown = false;
     void layoutFxRack (juce::Rectangle<int> row);
     void placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<int> area);
     float flicker = 0.0f, inMeter = 0.0f, outMeter = 0.0f;
