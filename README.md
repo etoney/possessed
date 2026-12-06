@@ -94,3 +94,11 @@ cmake --build build --target possessed_render
 ./build/possessed_render out_dir [your_vocal.wav]
 ```
 This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo. `possessed_render_reverb out_dir` checks every reverb room (loudness against Classic, tail length following Size, no blow-ups when switching) and the Reverse reverb (reported latency, swell before each word, silence after it, Hell Spawn's swell still lined up) and renders demos.
+
+## Update checker
+
+When the plugin window opens, the plugin checks <https://castledangermusic.com/wp-content/uploads/cdm/plugin-versions.json> on a background thread (at most once a day, shared by every Castle Danger plugin on the computer). If that file lists a newer version for this plugin, a small **UPDATE** lamp appears on the Castle Danger plate; clicking it opens the download page on castledangermusic.com. The plugin never downloads or installs anything, and stays silent when offline. The code is `Source/CDUpdate.h`, identical in every Castle Danger plugin.
+
+**Releasing:** after a new build is downloadable on the site, raise this plugin's `version` in `wp-content/uploads/cdm/plugin-versions.json` on the site (CD Connect `write_file`). Don't raise it before the download is live, or users will be sent to the old build.
+
+To turn the check off on a machine, create an empty file named `no-update-check` in `~/Library/Application Support/Castle Danger/` (macOS) or `%APPDATA%\Castle Danger\` (Windows).
