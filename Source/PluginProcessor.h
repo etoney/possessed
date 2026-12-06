@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include "Presets.h"
+#include <map>
 
 class PossessedProcessor : public juce::AudioProcessor
 {
@@ -51,6 +52,10 @@ public:
 private:
     void pullParams();
     void pullFxParams();
+    // preset loading: every parameter not in `values` goes back to its default (input gain always kept)
+    void applyPresetValues (const std::map<juce::String, float>& values, bool includeFx);
+    static void setParamFromPreset (juce::RangedAudioParameter&, float plainValue);
+    juce::RangedAudioParameter* findPresetParam (const juce::String& id); // current, legacy or hand-typed IDs
     std::array<std::atomic<float>*, 16> stepPtrs {};
 
     poss::Engine engine;

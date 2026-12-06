@@ -230,14 +230,59 @@ void PossessedProcessor::setCurrentProgram (int index)
     if (! juce::isPositiveAndBelow (index, getNumPrograms())) return;
     currentProgram = index;
     currentPresetName = poss::factoryPresets()[(size_t) index].name;
+    std::map<juce::String, float> values;
+    for (auto& [id, v] : poss::factoryPresets()[(size_t) index].values) values[id] = v;
+    applyPresetValues (values, false); // factory presets keep input gain + the SEQUENCER section
+    ++presetVersion;
+}
+
+void PossessedProcessor::setParamFromPreset (juce::RangedAudioParameter& rp, float plainValue)
+{
+    const auto& range = rp.getNormalisableRange();
+    const float norm = rp.convertTo0to1 (juce::jlimit (range.start, range.end, plainValue));
+    if (std::abs (rp.getValue() - norm) < 1.0e-7f) return;
+    // a full gesture, so every host (Studio Pro, Logic, Live...) takes the jump and every dial follows it
+    rp.beginChangeGesture();
+    rp.setValueNotifyingHost (norm);
+    rp.endChangeGesture();
+}
+
+void PossessedProcessor::applyPresetValues (const std::map<juce::String, float>& values, bool includeFx)
+{
     for (auto* p : getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            if (rp->getParameterID() != "inputDb" && ! isFxParam (rp->getParameterID())) // keep input gain + FX rack
-                rp->setValueNotifyingHost (rp->getDefaultValue());
-    for (auto& [id, v] : poss::factoryPresets()[(size_t) index].values)
-        if (auto* rp = apvts.getParameter (id))
-            rp->setValueNotifyingHost (rp->convertTo0to1 (v));
-    ++presetVersion;
+        {
+            const auto id = rp->getParameterID();
+            if (id == "inputDb") continue; // keep the user's input gain staging
+            if (! includeFx && isFxParam (id)) continue;
+            const auto it = values.find (id);
+            setParamFromPreset (*rp, it != values.end() ? it->second : rp->convertFrom0to1 (rp->getDefaultValue()));
+        }
+}
+
+// Every version since 1.0 kept the parameter IDs when a control was relabelled (REVERSE became BACKWARDS ECHO, LAYER
+// became SECOND VOICE, LO-FI became DEGRADE, DIVE became PITCH DIVE), so old presets load by ID. This table also accepts
+// the panel labels, for hand-edited or shared files; if an ID is ever renamed, map the old ID to the new one here.
+static const std::pair<const char*, const char*> kLegacyIds[] = {
+    { "backwardsEchoMix", "reverseMix" }, { "backwardsEchoLength", "reverseLength" },
+    { "secondVoicePitch", "layerPitch" }, { "secondVoiceFormant", "layerFormant" }, { "secondVoiceLevel", "layerLevel" },
+    { "degrade", "lofi" }, { "degradeNoise", "lofiNoise" },
+    { "pitchDiveOn", "diveOn" }, { "pitchDiveAmount", "diveAmount" }, { "pitchDiveTime", "diveTime" },
+    { "dryWet", "mix" }, { "input", "inputDb" }, { "output", "outputDb" },
+};
+
+juce::RangedAudioParameter* PossessedProcessor::findPresetParam (const juce::String& rawId)
+{
+    const auto id = rawId.trim();
+    if (id.isEmpty()) return nullptr;
+    if (auto* rp = apvts.getParameter (id)) return rp;
+    for (auto& [oldId, newId] : kLegacyIds)
+        if (id.equalsIgnoreCase (oldId)) return apvts.getParameter (newId);
+    for (auto* p : getParameters()) // tolerate hand-edited files: case-insensitive ID, or the parameter's name
+        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+            if (id.equalsIgnoreCase (rp->getParameterID()) || id.equalsIgnoreCase (rp->getName (64)))
+                return rp;
+    return nullptr;
 }
 
 //==============================================================================
@@ -289,20 +334,32 @@ bool PossessedProcessor::saveUserPreset (const juce::String& rawName)
 bool PossessedProcessor::loadUserPreset (const juce::File& file)
 {
     auto xml = juce::XmlDocument::parse (file);
-    if (xml == nullptr || ! xml->hasTagName ("PossessedPreset")) return false;
-    // Start from defaults so parameters added in later versions behave sensibly
-    for (auto* p : getParameters())
-        if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
-            if (rp->getParameterID() != "inputDb")
-                rp->setValueNotifyingHost (rp->getDefaultValue());
+    // a saved preset (<PossessedPreset>) or a copied plugin state (<POSSESSED>): both hold <PARAM id=".." value=".."/>
+    if (xml == nullptr || ! (xml->hasTagName ("PossessedPreset") || xml->hasTagName (apvts.state.getType()))) return false;
+
+    // Presets saved by older versions don't have the controls added since (and may use old IDs): map the old IDs,
+    // apply what's there and put everything the file doesn't mention back to its default, so the sound matches the
+    // preset and not whatever was dialled in before.
+    std::map<juce::String, float> values;
+    bool hasFx = false;
     for (auto* e : xml->getChildWithTagNameIterator ("PARAM"))
     {
-        const auto id = e->getStringAttribute ("id");
-        if (id == "inputDb") continue; // like factory presets, keep the user's input gain staging
-        if (auto* rp = apvts.getParameter (id))
-            rp->setValueNotifyingHost (rp->convertTo0to1 ((float) e->getDoubleAttribute ("value")));
+        auto* rp = findPresetParam (e->getStringAttribute ("id"));
+        const auto valueText = e->getStringAttribute ("value").trim();
+        if (rp == nullptr || valueText.isEmpty()) continue;
+        if (valueText.equalsIgnoreCase ("true") || valueText.equalsIgnoreCase ("false"))
+            values[rp->getParameterID()] = valueText.equalsIgnoreCase ("true") ? 1.0f : 0.0f;
+        else if (valueText.containsAnyOf ("0123456789"))
+            values[rp->getParameterID()] = (float) valueText.getDoubleValue();
+        else continue;
+        hasFx = hasFx || isFxParam (rp->getParameterID());
     }
+    // a preset from before the SEQUENCER existed leaves the stutter pattern alone, like a factory preset does
+    applyPresetValues (values, hasFx);
+
     currentPresetName = xml->getStringAttribute ("name", file.getFileNameWithoutExtension());
+    if (currentPresetName.isEmpty()) currentPresetName = file.getFileNameWithoutExtension();
+    updateHostDisplay (ChangeDetails().withProgramChanged (true));
     ++presetVersion;
     return true;
 }

@@ -48,9 +48,9 @@ Stutter's grid is offset for the plugin's latency, so the cuts land exactly on y
 
 The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on, and the Reverb's Reverse switch 1.2 s; the plugin reports the new latency when it changes.
 
-**23 factory presets, grouped by the sound they're built on:**
+**24 factory presets, grouped by the sound they're built on:**
 - Init (Clean)
-- **Demon:** Demon, Hellhound, Possessed, Behind You, The Haunting, Old Witch, Wendigo
+- **Demon:** Demon, Hellhound, Possessed, Behind You, The Haunting, Old Witch, Wendigo, Pure Evil
 - **Legion:** Legion, Cult Chant, The Entity, The Drowned, The Summoning
 - **Castrato:** Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
 - **Hell Spawn:** Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
@@ -58,8 +58,8 @@ The voice engine auto-matches loudness, so pitch, formant and whisper changes do
 
 Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
 
-**Your own presets:** dial in a sound and click **Save Preset...**, then type a name. Saved presets show up under **User Presets** in the preset menu (and in the < > arrows) in every project and every DAW. **Delete** removes the selected user preset. They're stored as small `.possessed` files you can back up or share:
-- macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`  (open Finder → Go → Go to Folder…)
+**Your own presets:** dial in a sound and click **Save Preset...**, then type a name. Saved presets show up under **User Presets** in the preset menu (and in the < > arrows) in every project and every DAW. **Delete** removes the selected user preset, and **Open** opens the presets folder in Finder or Explorer. Presets saved by any older version load fully (controls added since go back to their defaults), and picking the preset that's already showing reloads it. They're stored as small `.possessed` files you can back up or share:
+- macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`
 - Windows: `%APPDATA%\Castle Danger\Possessed\Presets\`
 
 The header's demon eyes react to the signal. They glow, dilate, look around and blink.

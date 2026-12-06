@@ -528,9 +528,8 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     stutterRateAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "stutterRate", stutterRateBox);
     repeatLengthAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "repeatLength", repeatLengthBox);
 
-    presetBox.onChange = [this]
+    presetBox.onPick = [this] (int id)
     {
-        const int id = presetBox.getSelectedId();
         if (id >= kUserIdBase && id - kUserIdBase < userFiles.size())
         {
             if (! proc.loadUserPreset (userFiles[id - kUserIdBase]))
@@ -539,12 +538,19 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
         else if (id >= 1 && id <= proc.getNumPrograms())
             proc.setCurrentProgram (id - 1);
     };
+    presetBox.onChange = [this] { presetBox.onPick (presetBox.getSelectedId()); }; // the < > arrows
     addAndMakeVisible (presetBox);
     prevButton.onClick = [this] { stepPreset (-1); };
     nextButton.onClick = [this] { stepPreset (1); };
     saveButton.onClick = [this] { promptSave(); };
     deleteButton.onClick = [this] { confirmDelete(); };
-    for (auto* b : { &prevButton, &nextButton, &saveButton, &deleteButton }) addAndMakeVisible (*b);
+    openButton.onClick = [this] { openPresetFolder(); };
+   #if JUCE_MAC
+    openButton.setTooltip ("Open your user presets folder in Finder, to back up, share or add .possessed preset files");
+   #else
+    openButton.setTooltip ("Open your user presets folder in Explorer, to back up, share or add .possessed preset files");
+   #endif
+    for (auto* b : { &prevButton, &nextButton, &saveButton, &openButton, &deleteButton }) addAndMakeVisible (*b);
     refreshPresetBox();
 
     distTypeBox.addItemList ({ "Tube", "Fuzz", "Bitcrush", "Radio", "Saturate" }, 1);
@@ -695,10 +701,12 @@ void PossessedEditor::resized()
     presetBox.setBounds (presetArea.getX(), 36, presetArea.getWidth(), 28);
     {
         auto row = juce::Rectangle<int> (presetArea.getX(), 72, presetArea.getWidth(), 28);
-        prevButton.setBounds (row.removeFromLeft (36)); row.removeFromLeft (6);
-        nextButton.setBounds (row.removeFromLeft (36)); row.removeFromLeft (6);
-        deleteButton.setBounds (row.removeFromRight (78)); row.removeFromRight (6);
-        saveButton.setBounds (row);
+        prevButton.setBounds (row.removeFromLeft (30)); row.removeFromLeft (4);
+        nextButton.setBounds (row.removeFromLeft (30)); row.removeFromLeft (6);
+        const int bw = (row.getWidth() - 8) / 3;
+        saveButton.setBounds (row.removeFromLeft (bw)); row.removeFromLeft (4);
+        openButton.setBounds (row.removeFromLeft (bw)); row.removeFromLeft (4);
+        deleteButton.setBounds (row);
     }
     stripeArea = { 0, 118, W, 12 };
 
@@ -1110,7 +1118,7 @@ void PossessedEditor::timerCallback()
     auto& rnd = juce::Random::getSystemRandom();
     flicker = (rnd.nextFloat() < 0.04f + outMeter * 0.3f) ? rnd.nextFloat() : flicker * 0.5f;
 
-    if (proc.presetVersion.load() != lastPresetVersion) refreshPresetBox();
+    if (proc.presetVersion.load() != lastPresetVersion) { refreshPresetBox(); repaint(); } // a preset can switch sound plates and sections on or off
     repaint (logoArea.expanded (4).withHeight (logoArea.getHeight() + 22));
 
     const int cur = proc.currentStep.load();
@@ -1161,6 +1169,35 @@ void PossessedEditor::refreshPresetBox()
     if (selected != 0) presetBox.setSelectedId (selected, juce::dontSendNotification);
     else presetBox.setText (current, juce::dontSendNotification);
     deleteButton.setEnabled (selected >= kUserIdBase);
+}
+
+void PossessedEditor::openPresetFolder()
+{
+    auto folder = PossessedProcessor::getUserPresetFolder();
+    if (! folder.createDirectory() || ! folder.startAsProcess()) // opens the folder itself in Finder / Explorer
+        showMessage ("Couldn't open the presets folder", "Your user presets live in:\n" + folder.getFullPathName());
+    refreshPresetBox(); // pick up files added by hand while the plugin was open
+}
+
+void PresetMenu::showPopup()
+{
+    // same as ComboBox::showPopup, except the result is always reported, even when it's the item already selected
+    auto* root = getRootMenu();
+    if (root == nullptr || root->getNumItems() == 0) { juce::ComboBox::showPopup(); return; }
+    juce::PopupMenu menu (*root);
+    const int selected = getSelectedId();
+    for (juce::PopupMenu::MenuItemIterator it (menu, true); it.next();)
+        if (auto& item = it.getItem(); item.itemID != 0) item.isTicked = item.itemID == selected;
+    menu.setLookAndFeel (&getLookAndFeel());
+    menu.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (this)
+                            .withItemThatMustBeVisible (selected).withInitiallySelectedItem (selected)
+                            .withMinimumWidth (getWidth()).withMaximumNumColumns (1).withStandardItemHeight (getHeight()),
+                        [safe = juce::Component::SafePointer<PresetMenu> (this)] (int result)
+                        {
+                            if (safe == nullptr || result == 0) return;
+                            if (result == safe->getSelectedId()) { if (safe->onPick) safe->onPick (result); }
+                            else safe->setSelectedId (result, juce::sendNotificationSync);
+                        });
 }
 
 void PossessedEditor::stepPreset (int delta)
