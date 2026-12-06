@@ -128,6 +128,9 @@ private:
     std::array<StepButton, 16> steps;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 16> stepAtts;
     PowerButton tailsButton { "TAILS" };
+    // HELL SPAWN swell mode menu (Lookahead / Live); its ON switch lives on its sound plate
+    juce::ComboBox hellSpawnSwellBox;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> hellSpawnSwellAtt;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tailsAtt;
     juce::ComboBox stutterRateBox, repeatLengthBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> stutterRateAtt, repeatLengthAtt;

@@ -22,7 +22,8 @@ Tip: double-click a value readout under a knob to type an exact number
 
 Latency: Possessed delays the audio by 2048 samples (about 43 ms at 48 kHz)
 and reports it to your DAW, which compensates automatically. You'll hear the
-delay only if you monitor a live microphone through it.
+delay only if you monitor a live microphone through it. HELL SPAWN in
+Lookahead mode adds 0.6 s more (see below); set it to Live for tracking.
 
 
 -------------------------------------------------------------------------------
@@ -38,7 +39,8 @@ HEADER
                  Old Witch, Wendigo
       LEGION     Legion, Cult Chant, The Entity, The Drowned
       CASTRATO   Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
-@@HSWZ_PRESETS@@
+      HELL SPAWN Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
+@@WZ_PRESETS@@
       Factory presets keep your INPUT knob and leave the SEQUENCER section
       alone, so a stutter pattern you've programmed survives preset browsing.
 
@@ -130,7 +132,49 @@ clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
   close 1904 sound. Castrato adds no extra latency.
 
 
-@@HSWZ_DOCS@@
+-------------------------------------------------------------------------------
+HELL SPAWN  (a possessed child)
+-------------------------------------------------------------------------------
+  A whole sound in one section: an innocent child's voice with a demon
+  underneath, whispers around your head and ghostly breaths swelling into
+  every word. Click ON (or load the HELL SPAWN preset) and it works at its
+  default settings. It's built for any singer: an adult voice gets lifted
+  toward a child, a real child can turn CHILD down to 0.
+
+  ON         Engages it (automatable, fades in and out without clicks).
+             While it's on it takes over the LAYER voice for the demon.
+  CHILD      0 to +12 semitones. Lifts the voice's pitch and throat
+             (formant) toward a child. +5 suits most adult voices; less
+             for a high voice, 0 for an actual child.
+  DEMON      The sub-harmonic layer: the same words an octave below, with
+             the throat pushed the wrong way so it sounds like an unnatural
+             resonance rather than just a deep voice. Also feeds a 45 Hz
+             ring mod for a metallic, vibrating growl. Light tape
+             saturation glues child and demon onto one set of vocal cords.
+  AIR        A whisper layer: the top of the voice (above ~2.5 kHz),
+             compressed hard so breaths and consonants hiss through, plus a
+             little breath noise, split left and right to wrap around the
+             listener's head. Keep it low and it sits quietly underneath.
+  POLTERGEIST  The reverse-reverb swell: a dark hall played backwards that
+             swells into each word like a ghostly intake of breath. Turning
+             it up makes the swell louder and longer (0.25 - 0.55 s).
+  DARK       Rolls the high end off the reverb and delay tails (and the
+             swell) so the space feels cavernous and underground.
+  MENU       Lookahead or Live, for the POLTERGEIST swell:
+             Lookahead  The swell starts BEFORE each word and peaks as the
+                        word lands, like printing a reversed reverb by hand.
+                        To hear the word coming, Possessed delays the audio
+                        0.6 s more and tells your DAW, which lines it back up
+                        on playback (Fender Studio Pro, Logic, Ableton and
+                        others do this automatically). Use it for mixing.
+             Live       No extra delay, so you can sing through it. The
+                        swell rises behind each word instead and cuts off,
+                        swelling into the next word in a phrase.
+
+  The rest of the plugin still works on top: REVERB adds the hall around it,
+  RING MOD / DISTORT / LEGION etc. go further.
+
+@@WZ_DOCS@@
 ===============================================================================
 EFFECTS  (middle section)
 ===============================================================================

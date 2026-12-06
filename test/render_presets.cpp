@@ -136,6 +136,26 @@ int main (int argc, char** argv)
         std::printf ("neutral: latency %d samples, residual %.1f dB below signal\n", lat, -10 * std::log10 (err / ref + 1e-12));
     }
 
+    // --- 2b) Hell Spawn poltergeist: with Lookahead the swell must rise BEFORE a word (and the latency grow to match);
+    //         in Live mode there's no added latency and (apart from the voice engine's own ~-40 dB frame smear) nothing comes out before it
+    for (int mode = 0; mode < 2; ++mode)
+    {
+        Engine e; e.params.hellSpawnOn = 1; e.params.hellSpawnAir = 0; e.params.hellSpawnSwell = mode; e.prepare (sr, block); e.snapSmoothers();
+        std::vector<float> L ((size_t) sr * 3, 0.0f);
+        for (int i = 0; i < sr / 10; ++i) L[(size_t) (sr + i)] = 0.3f * std::sin (kTwoPi * 180.0f * (float) i / (float) sr) * std::sin (kPi * (float) i / (float) (sr / 10));
+        std::vector<float> R = L;
+        for (size_t b = 0; b + block <= L.size(); b += block) e.process (&L[b], &R[b], block);
+        const int lat = e.getLatency();
+        auto energy = [&] (int from, int to) { double s = 0; for (int i = std::max (0, from); i < to; ++i) s += L[(size_t) i] * (double) L[(size_t) i]; return s; };
+        const int word = sr + lat;
+        const double pre = energy (word - sr / 4, word - sr / 100), wordE = energy (word, word + sr / 10);
+        const double preDb = 10 * std::log10 (pre / (wordE + 1e-20) + 1e-20);
+        const bool ok = mode == 0 ? (lat == 2048 + HellSpawn::lookaheadSamples (sr) && preDb > -25.0)
+                                  : (lat == 2048 && preDb < -30.0);
+        allOk &= ok;
+        std::printf ("hell spawn %-9s: latency %5d, swell before the word %6.1f dB %s\n", mode == 0 ? "lookahead" : "live", lat, preDb, ok ? "ok" : "FAIL");
+    }
+
     // --- 3) every preset
     writeWav (outDir + "/00_dry_input.wav", voice, voice, sr);
     const auto& ps = factoryPresets();

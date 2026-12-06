@@ -103,6 +103,15 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("castratoScratch", "Castrato Scratch", 0, 1, 0.4f);
     add ("castratoHiss", "Castrato Hiss", 0, 1, 0.35f);
     add ("castratoWow", "Castrato Wow", 0, 1, 0.3f);
+
+    // ---- HELL SPAWN (added in 1.7.0, appended last so existing automation and saved sessions are untouched)
+    toggle ("hellSpawnOn", "Hell Spawn On", false);
+    add ("hellSpawnChild", "Hell Spawn Child", 0, 12, 5, -1, "st", 0.1f);
+    add ("hellSpawnDemon", "Hell Spawn Demon", 0, 1, 0.55f);
+    add ("hellSpawnAir", "Hell Spawn Air", 0, 1, 0.45f);
+    add ("hellSpawnPoltergeist", "Hell Spawn Poltergeist", 0, 1, 0.6f);
+    add ("hellSpawnDark", "Hell Spawn Dark", 0, 1, 0.65f);
+    choice ("hellSpawnSwell", "Hell Spawn Swell", { "Lookahead", "Live" }, 0);
     return { ps.begin(), ps.end() };
 }
 
@@ -188,6 +197,7 @@ void PossessedProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
     float* L = buffer.getWritePointer (0);
     float* R = buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : L;
     engine.process (L, R, n);
+    if (engine.getLatency() != getLatencySamples()) setLatencySamples (engine.getLatency()); // HELL SPAWN swell mode / on-off changed
     currentStep.store (engine.fx.currentStep);
     outLevel.store (std::max (outLevel.load() * 0.8f, buffer.getMagnitude (0, n)));
 

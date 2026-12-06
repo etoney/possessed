@@ -82,6 +82,24 @@ inline const std::vector<Preset>& factoryPresets()
                              { "castratoScratch", 0.7f }, { "castratoHiss", 0.6f }, { "castratoWow", 0.55f },
                              { "lofi", 0.35f }, { "lofiNoise", 0.2f }, { "distType", 4 }, { "distDrive", 0.3f },
                              { "reverbMix", 0.12f }, { "reverbSize", 0.35f } } },
+
+        // ---- HELL SPAWN: a possessed child (child lead, demon twin an octave down, whisper air, poltergeist swell, dark tails)
+        // Hell Spawn: everything lives in the HELL SPAWN section (switched on at its default settings): CHILD lifts the singer
+        // toward a child's pitch and throat (pull it to 0 for a real child), DEMON is the sub-harmonic layer, AIR the wide
+        // whisper, POLTERGEIST the reverse-reverb swell, DARK the subterranean tails.
+        { "Hell Spawn", "HELL SPAWN", { { "outputDb", 2.0f }, { "hellSpawnOn", 1 }, { "reverbMix", 0.22f }, { "reverbSize", 0.7f } } },
+        // a little girl singing in a broken music box: mostly child, only a hint of what's underneath
+        { "Lizzy's Playhouse", "HELL SPAWN", { { "outputDb", 0.0f }, { "hellSpawnOn", 1 }, { "pitch", 3 }, { "hellSpawnChild", 8 }, { "hellSpawnDemon", 0.15f },
+                                 { "hellSpawnAir", 0.4f }, { "hellSpawnPoltergeist", 0.3f }, { "hellSpawnDark", 0.3f },
+                                 { "wobble", 0.2f }, { "distType", 4 }, { "distDrive", 0.2f },
+                                 { "delayType", 3 }, { "delayMix", 0.14f }, { "delayTime", 380 }, { "delayFeedback", 0.3f },
+                                 { "reverbMix", 0.22f }, { "reverbSize", 0.4f }, { "lofi", 0.35f }, { "lofiNoise", 0.15f } } },
+        // the doll on the knee: a tiny boxed-in throat, with the demon working the strings
+        { "Ventriloquist Dummy", "HELL SPAWN", { { "outputDb", 8.5f }, { "hellSpawnOn", 1 }, { "pitch", 0 }, { "formant", 5 }, { "hellSpawnChild", 4 },
+                                   { "hellSpawnDemon", 0.3f }, { "hellSpawnAir", 0.2f }, { "hellSpawnPoltergeist", 0.2f }, { "hellSpawnDark", 0.2f },
+                                   { "filterType", 2 }, { "cutoff", 1700 }, { "resonance", 0.25f }, { "distType", 4 }, { "distDrive", 0.25f }, { "wobble", 0.1f },
+                                   { "delayType", 0 }, { "delayMix", 0.12f }, { "delayTime", 90 }, { "delayFeedback", 0.1f },
+                                   { "reverbMix", 0.1f }, { "reverbSize", 0.2f } } },
     };
     return p;
 }
@@ -103,10 +121,13 @@ inline void setParam (Params& p, const char* id, float v)
         { "castratoOn", &Params::castratoOn }, { "castratoShift", &Params::castratoShift }, { "castratoHalo", &Params::castratoHalo },
         { "castratoHorn", &Params::castratoHorn }, { "castratoScratch", &Params::castratoScratch }, { "castratoHiss", &Params::castratoHiss },
         { "castratoWow", &Params::castratoWow },
+        { "hellSpawnOn", &Params::hellSpawnOn }, { "hellSpawnChild", &Params::hellSpawnChild }, { "hellSpawnDemon", &Params::hellSpawnDemon },
+        { "hellSpawnAir", &Params::hellSpawnAir }, { "hellSpawnPoltergeist", &Params::hellSpawnPoltergeist }, { "hellSpawnDark", &Params::hellSpawnDark },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "filterType") == 0) { p.filterType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "delayType") == 0)  { p.delayType = (int) (v + 0.5f); return; }
+    if (std::strcmp (id, "hellSpawnSwell") == 0) { p.hellSpawnSwell = (int) (v + 0.5f); return; }
 }
 } // namespace poss

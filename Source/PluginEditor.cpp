@@ -463,6 +463,16 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     }
     addSound ("CASTRATO", "castratoOn", { makeKnob ("castratoShift", "Shift", true), makeKnob ("castratoHalo", "Halo", true), makeKnob ("castratoHorn", "Horn"),
                                           makeKnob ("castratoScratch", "Scratch"), makeKnob ("castratoHiss", "Hiss"), makeKnob ("castratoWow", "Wow") });
+    {
+        auto* hs = addSound ("HELL SPAWN", "hellSpawnOn", { makeKnob ("hellSpawnChild", "Child", true), makeKnob ("hellSpawnDemon", "Demon", true), makeKnob ("hellSpawnAir", "Air"),
+                                                          makeKnob ("hellSpawnPoltergeist", "Poltergeist"), makeKnob ("hellSpawnDark", "Dark") });
+        hellSpawnSwellBox.addItemList ({ "Lookahead", "Live" }, 1);
+        hellSpawnSwellBox.setTooltip ("Lookahead: the poltergeist swell rises BEFORE each word (adds 0.6 s of latency your DAW compensates). "
+                                      "Live: no added latency, the swell rises behind each word instead");
+        addAndMakeVisible (hellSpawnSwellBox);
+        hellSpawnSwellAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "hellSpawnSwell", hellSpawnSwellBox);
+        hs->combo = &hellSpawnSwellBox;
+    }
 
     // ---- EFFECTS (middle): shape the voice, then colour it and put it in a space
     sec ("VOICE",   { makeKnob ("pitch", "Pitch"), makeKnob ("formant", "Formant"), makeKnob ("whisper", "Whisper") });
