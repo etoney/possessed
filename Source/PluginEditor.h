@@ -1,6 +1,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "PluginProcessor.h"
+#include "CDUpdate.h"
 
 class PossessedLookAndFeel : public juce::LookAndFeel_V4
 {
@@ -125,6 +126,8 @@ private:
     DemonEyes eyes;
     juce::Image background, logoImage;
     juce::Rectangle<int> eyesWell, logoArea, badgeArea, crestArea, presetArea, stripeArea;
+    // "UPDATE" lamp on the Castle Danger plate, shown when the site lists a newer version
+    cdupdate::Badge updateBadge { "possessed", JucePlugin_VersionString, "https://castledangermusic.com/project/possessed/#download" };
     juce::Rectangle<int> meterArea;
 
     // ---- FX rack
