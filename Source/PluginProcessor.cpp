@@ -94,6 +94,15 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("diveAmount", "Dive Amount", -24, 24, -12, -1, "st", 0.1f);
     add ("diveTime", "Dive Time", 0.05f, 4, 1, 0.8f, "s");
     add ("outputDb", "Output", -36, 12, 0, -1, "dB");
+
+    // ---- CASTRATO: old gramophone record + ethereal pitch-up (added in 1.5.0, kept last so existing automation is untouched)
+    toggle ("castratoOn", "Castrato On", false);
+    add ("castratoShift", "Castrato Shift", -12, 24, 7, -1, "st", 0.1f);
+    add ("castratoHalo", "Castrato Halo", 0, 1, 0.5f);
+    add ("castratoHorn", "Castrato Horn", 0, 1, 0.7f);
+    add ("castratoScratch", "Castrato Scratch", 0, 1, 0.4f);
+    add ("castratoHiss", "Castrato Hiss", 0, 1, 0.35f);
+    add ("castratoWow", "Castrato Wow", 0, 1, 0.3f);
     return { ps.begin(), ps.end() };
 }
 

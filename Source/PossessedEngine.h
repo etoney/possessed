@@ -107,6 +107,7 @@ struct DelayLine
 };
 
 #include "Legion.h" // LEGION choir (uses the building blocks above)
+#include "Castrato.h"   // the CASTRATO gramophone stage (uses the helpers above)
 
 //==============================================================================
 // Radix-2 complex FFT (unnormalised inverse)
@@ -321,6 +322,9 @@ struct Params
     float reverbMix = 0, reverbSize = 0.6f;
     float lofi = 0, lofiNoise = 0;
     float mix = 1, outputDb = 0;
+    // CASTRATO: old gramophone record + ethereal pitch-up (see Castrato.h)
+    float castratoOn = 0, castratoShift = 7, castratoHalo = 0.5f, castratoHorn = 0.7f;
+    float castratoScratch = 0.4f, castratoHiss = 0.35f, castratoWow = 0.3f;
 };
 
 class Engine
@@ -393,6 +397,16 @@ public:
         verbHP.set (sr, 120.0f);
         fx.prepare (sr);
         fx.setLatency (core.getLatency());
+        pullCastrato();
+        castrato.prepare (sr);
+    }
+
+    void pullCastrato()
+    {
+        const auto& p = params;
+        auto& c = castrato.p;
+        c.on = p.castratoOn > 0.5f; c.shift = p.castratoShift; c.halo = p.castratoHalo; c.horn = p.castratoHorn;
+        c.scratch = p.castratoScratch; c.hiss = p.castratoHiss; c.wow = p.castratoWow;
     }
 
     void snapSmoothers()
@@ -404,6 +418,7 @@ public:
         sSpread.reset (p.legionSpread); sRev.reset (p.reverseMix); sDelMix.reset (p.delayMix);
         sDelTime.reset (p.delayTime); sDelFb.reset (p.delayFeedback); sVerbMix.reset (p.reverbMix); sLayer.reset (p.layerLevel);
         sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise); sSpirits.reset (p.spirits);
+        pullCastrato(); castrato.snap();
     }
 
     // In-place stereo processing. R may equal L for mono.
@@ -411,10 +426,16 @@ public:
     {
         const auto& p = params;
         fx.updateDive (n);
-        core.pitch[0] = semisToRatio (clampf (p.pitch + fx.diveSemis, -36, 36));
-        core.pitch[1] = semisToRatio (clampf (p.layerPitch + fx.diveSemis, -36, 36));
-        core.formant[0] = semisToRatio (clampf (p.formant, -12, 12));
-        core.formant[1] = semisToRatio (clampf (p.layerFormant, -12, 12));
+        pullCastrato();
+        castrato.processBlockStart();
+        // Castrato lifts the whole voice (both spectral voices); the formants rise a little less than the pitch,
+        // so it sounds like a high, pure adult voice rather than a chipmunk
+        const float cEng = castrato.engagement();
+        const float cShift = clampf (p.castratoShift, -12, 24) * cEng, cForm = cShift * 0.3f;
+        core.pitch[0] = semisToRatio (clampf (p.pitch + fx.diveSemis + cShift, -36, 36));
+        core.pitch[1] = semisToRatio (clampf (p.layerPitch + fx.diveSemis + cShift, -36, 36));
+        core.formant[0] = semisToRatio (clampf (p.formant + cForm, -12, 12));
+        core.formant[1] = semisToRatio (clampf (p.layerFormant + cForm, -12, 12));
         core.whisper = p.whisper;
 
         sIn.t = dbToGain (p.inputDb); sOut.t = dbToGain (p.outputDb); sMix.t = p.mix;
@@ -659,6 +680,8 @@ public:
             float outR = (dR * tailGate * (1.0f - m) + sR * m) * og;
             // ---------------- FX rack (Freeze, Repeat, Stutter, Tape Stop)
             fx.processSample (outL, outR, i);
+            // ---------------- CASTRATO: the whole thing played back on an old gramophone, with its halo
+            castrato.process (outL, outR);
             // ---------------- global Lo-Fi (worn-out tape / cheap recorder) + noise
             const float lf = sLofi.next(), nz = sNoise.next();
             if (lf > 1e-4f)
@@ -750,6 +773,7 @@ private:
 
     double sr = 48000;
     SpectralCore core;
+    CastratoStage castrato;
     float agcIn = 0, agcOut = 0, agcGain = 1, agcCoef = 0.0005f;
     DelayLine dryL, dryR;
     Smooth sSpirits, sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;

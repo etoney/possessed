@@ -133,6 +133,14 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> stutterRateAtt, repeatLengthAtt;
     std::array<std::vector<Knob*>, 5> fxKnobs;
     juce::Rectangle<int> stepArea;
+
+    // ---- CASTRATO (its own engage switch, saved with presets)
+    juce::Rectangle<int> castratoArea, castratoBadge;
+    PowerButton castratoPower;
+    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> castratoAtt;
+    std::vector<Knob*> castratoKnobs;
+    bool castratoWasOn = false;
+    void layoutCastrato (juce::Rectangle<int> row);
     void layoutFxRack (juce::Rectangle<int> row);
     void placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<int> area);
     float flicker = 0.0f, inMeter = 0.0f, outMeter = 0.0f;

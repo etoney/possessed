@@ -17,6 +17,7 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 | **Delay** | Four types: **Digital** (clean), **Ping-Pong**, **Analog** (darker, saturating repeats with clock drift), **Tape** (wow and flutter, warm and degrading) |
 | **Reverb** | 8-line FDN reverb (tails up to ~14 s) |
 | **Lo-Fi** | Global, applied to the whole output: **Lo-Fi** narrows the bandwidth, adds wobble and saturation, then crushes the bits and sample rate as you turn it up. **Noise** adds tape hiss and crackle |
+| **Castrato** | The voice as an angel on an early-1900s Victrola record, with its own **ON** switch. **Shift** raises the voice (−12 to +24 st, formants follow at about a third so it stays an adult voice), **Halo** adds drifting choir doubles and an octave-up shimmer reverb, **Horn** band-limits it like an acoustic gramophone horn (resonance near 800 Hz, steep wall above ~4.5 kHz), **Scratch** adds clicks, pops and a once-per-turn groove tick, **Hiss** adds shellac surface noise, **Wow** adds 78 rpm turntable wow and flutter. Tuned from a signal analysis of Alessandro Moreschi's 1904 *Ave Maria* (see [docs/castrato-analysis.md](docs/castrato-analysis.md)) |
 | **In / Out** | Input gain, Dry/Wet, Output, meters |
 
 ## FX rack (bottom row)
@@ -34,7 +35,7 @@ Stutter's grid is offset for the plugin's latency, so the cuts land exactly on y
 
 The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation.
 
-**17 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
+**19 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo, Castrato, Gramophone Seraph. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
 
 **Your own presets:** dial in a sound and click **Save Preset...**, then type a name. Saved presets show up under **User Presets** in the preset menu (and in the < > arrows) in every project and every DAW. **Delete** removes the selected user preset. They're stored as small `.possessed` files you can back up or share:
 - macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`  (open Finder → Go → Go to Folder…)
@@ -71,4 +72,4 @@ Output goes to `build/Possessed_artefacts/Release/`. See `readme.txt` for instal
 cmake --build build --target possessed_render
 ./build/possessed_render out_dir [your_vocal.wav]
 ```
-This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it.
+This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it.

@@ -13,7 +13,7 @@ struct Preset { const char* name; std::vector<std::pair<const char*, float>> val
 inline const std::vector<Preset>& factoryPresets()
 {
     // distType: 0 Tube, 1 Fuzz, 2 Bitcrush, 3 Radio, 4 Saturate | filterType: 0 Off, 1 LP, 2 BP, 3 HP
-    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape
+    // delayType: 0 Digital, 1 Ping-Pong, 2 Analog, 3 Tape | castratoOn: 0 off, 1 on
     static const std::vector<Preset> p {
         { "Init (Clean)", {} },
         // Demon: voiced on a demon-spirit reference (breathy, pitch smeared by whispering, muttering voices
@@ -76,6 +76,11 @@ inline const std::vector<Preset>& factoryPresets()
         { "Wendigo", { { "outputDb", -4.0f }, { "pitch", -3 }, { "formant", 4 }, { "rasp", 0.45f }, { "wobble", 0.3f }, { "layerPitch", 12 }, { "layerFormant", 6 },
                        { "layerLevel", 0.2f }, { "distType", 0 }, { "distDrive", 0.3f }, { "delayType", 3 }, { "delayMix", 0.15f },
                        { "delayTime", 430 }, { "delayFeedback", 0.35f }, { "reverbMix", 0.3f }, { "reverbSize", 0.7f } } },
+        // CASTRATO: a voice on a 1900s gramophone record with an angelic halo
+        { "Castrato", { { "outputDb", -1.0f }, { "castratoOn", 1 }, { "castratoShift", 7 }, { "castratoHalo", 0.5f }, { "castratoHorn", 0.7f },
+                        { "castratoScratch", 0.4f }, { "castratoHiss", 0.35f }, { "castratoWow", 0.3f } } },
+        { "Gramophone Seraph", { { "outputDb", -1.5f }, { "castratoOn", 1 }, { "castratoShift", 12 }, { "formant", -1.5f }, { "castratoHalo", 0.8f }, { "castratoHorn", 0.9f },
+                                 { "castratoScratch", 0.6f }, { "castratoHiss", 0.5f }, { "castratoWow", 0.45f }, { "wobble", 0.08f } } },
     };
     return p;
 }
@@ -94,6 +99,9 @@ inline void setParam (Params& p, const char* id, float v)
         { "delayMix", &Params::delayMix }, { "delayTime", &Params::delayTime }, { "delayFeedback", &Params::delayFeedback },
         { "reverbMix", &Params::reverbMix }, { "reverbSize", &Params::reverbSize }, { "mix", &Params::mix }, { "outputDb", &Params::outputDb },
         { "lofi", &Params::lofi }, { "lofiNoise", &Params::lofiNoise },
+        { "castratoOn", &Params::castratoOn }, { "castratoShift", &Params::castratoShift }, { "castratoHalo", &Params::castratoHalo },
+        { "castratoHorn", &Params::castratoHorn }, { "castratoScratch", &Params::castratoScratch }, { "castratoHiss", &Params::castratoHiss },
+        { "castratoWow", &Params::castratoWow },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }

@@ -468,6 +468,13 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     sec ("REVERB",  { makeKnob ("reverbMix", "Mix"), makeKnob ("reverbSize", "Size") });
     sec ("LO-FI",   { makeKnob ("lofi", "Lo-Fi"), makeKnob ("lofiNoise", "Noise") });
 
+    // ---- CASTRATO: the voice on an old gramophone record, pitched up into something angelic
+    castratoKnobs = { makeKnob ("castratoShift", "Shift", true), makeKnob ("castratoHalo", "Halo", true), makeKnob ("castratoHorn", "Horn"),
+                      makeKnob ("castratoScratch", "Scratch"), makeKnob ("castratoHiss", "Hiss"), makeKnob ("castratoWow", "Wow") };
+    castratoPower.setTooltip ("Engage CASTRATO (automatable)");
+    addAndMakeVisible (castratoPower);
+    castratoAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "castratoOn", castratoPower);
+
     // ---- FX rack
     const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "DIVE" };
     const char* fxOn[5] = { "stutterOn", "repeatOn", "tapeOn", "freezeOn", "diveOn" };
@@ -527,7 +534,7 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     distTypeAtt   = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "distType", distTypeBox);
     filterTypeAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "filterType", filterTypeBox);
 
-    setSize (1180, 850);
+    setSize (1180, 912);
     startTimerHz (30);
 }
 
@@ -596,6 +603,7 @@ void PossessedEditor::resized()
     const int gap = 8;
     auto fxRow = r.removeFromBottom (186);
     rackLabelArea = r.removeFromBottom (gap + 14).withTrimmedTop (gap - 2);   // stencilled FX RACK label
+    auto castratoRow = r.removeFromBottom (128); r.removeFromBottom (gap);
     const int rowH = (r.getHeight() - 2 * gap) / 3;
     auto split = [gap] (juce::Rectangle<int> row, std::vector<float> weights)
     {
@@ -619,6 +627,7 @@ void PossessedEditor::resized()
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (3 + i)], b[(size_t) i]);
     auto c = split (row3, { 2.0f, 2.0f, 3.0f, 2.0f, 2.0f });
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (8 + i)], c[(size_t) i]);
+    layoutCastrato (castratoRow);
     layoutFxRack (fxRow);
 
     buildBackground();
@@ -634,6 +643,7 @@ void PossessedEditor::buildBackground()
     struct PlateInfo { juce::Rectangle<float> r; juce::String title; bool hot; };
     std::vector<PlateInfo> plates;
     for (auto& s : sections) plates.push_back ({ s.bounds.toFloat(), s.title, s.title == "VOICE" || s.title == "DEMON" || s.title == "LO-FI" });
+    plates.push_back ({ castratoArea.toFloat(), "CASTRATO", true });
     for (auto& f : fxSections) plates.push_back ({ f.bounds.toFloat(), f.title, false });
     plates.push_back ({ badgeArea.toFloat(), {}, false });
     const auto stripe = stripeArea.toFloat();
@@ -780,6 +790,47 @@ void PossessedEditor::buildBackground()
                        well.getY() + (float) iy * well.getHeight() + (iy == 0 ? -1.5f : 1.5f), 3.2f);
     }
 
+    // CASTRATO badge: a gramophone horn and its stamped legend
+    {
+        const auto cb = castratoBadge.toFloat();
+        const float s = cb.getHeight();
+        const float bx = cb.getX(), by = cb.getY();
+        // turntable plinth + record
+        g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillRoundedRectangle (bx + 3, by + s * 0.70f + 2, s * 0.86f, s * 0.2f, 2.0f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff4a3020), bx, by + s * 0.7f, juce::Colour (0xff1a100a), bx, by + s * 0.9f, false));
+        g.fillRoundedRectangle (bx + 1, by + s * 0.70f, s * 0.86f, s * 0.2f, 2.0f);
+        g.setColour (pal::rust.withAlpha (0.6f)); g.drawRoundedRectangle (bx + 1, by + s * 0.70f, s * 0.86f, s * 0.2f, 2.0f, 1.0f);
+        g.setColour (juce::Colour (0xff0b0807)); g.fillEllipse (bx + s * 0.06f, by + s * 0.62f, s * 0.74f, s * 0.12f);
+        g.setColour (pal::paintDim.withAlpha (0.25f)); g.drawEllipse (bx + s * 0.18f, by + s * 0.64f, s * 0.5f, s * 0.08f, 0.6f);
+        g.setColour (pal::signal.withAlpha (0.85f)); g.fillEllipse (bx + s * 0.38f, by + s * 0.665f, s * 0.1f, s * 0.03f);
+        // tone arm up to the horn's throat
+        g.setColour (juce::Colour (0xff8a7a68)); g.drawLine (bx + s * 0.62f, by + s * 0.66f, bx + s * 0.62f, by + s * 0.46f, 2.2f);
+        // the horn: a flared tulip, rusted brass
+        juce::Path horn;
+        horn.startNewSubPath (bx + s * 0.60f, by + s * 0.48f);
+        horn.cubicTo (bx + s * 0.78f, by + s * 0.40f, bx + s * 0.95f, by + s * 0.22f, bx + s * 1.10f, by + s * 0.02f);
+        horn.lineTo (bx + s * 1.30f, by + s * 0.34f);
+        horn.cubicTo (bx + s * 1.05f, by + s * 0.36f, bx + s * 0.82f, by + s * 0.46f, bx + s * 0.66f, by + s * 0.54f);
+        horn.closeSubPath();
+        g.setColour (juce::Colours::black.withAlpha (0.55f)); g.fillPath (horn, juce::AffineTransform::translation (2.0f, 3.0f));
+        g.setGradientFill (juce::ColourGradient (pal::rustLight, bx + s * 0.9f, by + s * 0.1f, pal::rustDeep, bx + s * 0.65f, by + s * 0.55f, false));
+        g.fillPath (horn);
+        juce::Path bell; bell.addEllipse (bx + s * 1.02f, by - s * 0.02f, s * 0.36f, s * 0.42f);
+        bell.applyTransform (juce::AffineTransform::rotation (-0.75f, bx + s * 1.2f, by + s * 0.19f));
+        g.setColour (juce::Colour (0xff1a0d08)); g.fillPath (bell);
+        g.setColour (pal::hazard.withAlpha (0.7f)); g.strokePath (bell, juce::PathStrokeType (1.4f));
+        g.setColour (juce::Colours::black.withAlpha (0.6f)); g.strokePath (horn, juce::PathStrokeType (1.0f));
+        // stamped legend
+        const float tx = bx + s * 1.58f, tw = cb.getRight() - tx;
+        auto c1 = tex::distressedText ("VICTROLA", (int) tw, 20, tex::stencil (18.0f), pal::paint, juce::Justification::centredLeft, scale, 0.22f, 1904, 0.14f);
+        auto c2 = tex::distressedText ("ANNO 1904  //  78 RPM", (int) tw, 14, tex::plainBold (9.5f), pal::paintDim, juce::Justification::centredLeft, scale, 0.15f, 78, 0.2f);
+        auto c3 = tex::distressedText ("AN ANGEL ON SHELLAC", (int) tw, 14, tex::plainBold (9.5f), pal::rustLight, juce::Justification::centredLeft, scale, 0.15f, 1858, 0.2f);
+        g.setOpacity (1.0f);
+        g.drawImage (c1, juce::Rectangle<float> (tx, by + s * 0.12f, tw, 20.0f));
+        g.drawImage (c2, juce::Rectangle<float> (tx, by + s * 0.12f + 22.0f, tw, 14.0f));
+        g.drawImage (c3, juce::Rectangle<float> (tx, by + s * 0.12f + 37.0f, tw, 14.0f));
+    }
+
     // FX RACK label stencilled on the rust
     {
         auto lbl = tex::distressedText ("FX RACK", 200, 16, tex::stencil (15.0f), pal::signalHot.withAlpha (0.9f), juce::Justification::centredLeft, scale, 0.22f, 31, 0.3f);
@@ -880,10 +931,13 @@ void PossessedEditor::paint (juce::Graphics& g)
         g.setOpacity (1.0f);
     }
 
-    // FX rack plates light up while engaged
-    for (auto& f : fxSections)
+    // FX rack plates (and CASTRATO) light up while engaged
+    struct Lit { juce::Rectangle<int> bounds; juce::String title; bool on; };
+    std::vector<Lit> lit { { castratoArea, "CASTRATO", castratoPower.getToggleState() } };
+    for (auto& f : fxSections) lit.push_back ({ f.bounds, f.title, f.power.getToggleState() });
+    for (auto& f : lit)
     {
-        if (! f.power.getToggleState()) continue;
+        if (! f.on) continue;
         auto rb = f.bounds.toFloat();
         for (int i = 1; i <= 6; ++i)   // glow around the outside of the plate only
         {
@@ -946,6 +1000,7 @@ void PossessedEditor::timerCallback()
     for (int i = 0; i < 16; ++i) steps[(size_t) i].setState (i == cur, i < len, stutOn);
     for (auto& f : fxSections)
         if (f.power.getToggleState() != f.wasOn) { f.wasOn = f.power.getToggleState(); repaint (f.bounds.expanded (16)); }
+    if (castratoPower.getToggleState() != castratoWasOn) { castratoWasOn = castratoPower.getToggleState(); repaint (castratoArea.expanded (16)); }
     if (! meterArea.isEmpty()) repaint (meterArea);
 }
 
@@ -1247,4 +1302,14 @@ void PossessedEditor::layoutFxRack (juce::Rectangle<int> row)
         }
         else placeKnobs (fxKnobs[i], inner);
     }
+}
+
+void PossessedEditor::layoutCastrato (juce::Rectangle<int> row)
+{
+    castratoArea = row;
+    castratoPower.setBounds (row.getRight() - 66, row.getY() + 5, 56, 22);
+    auto inner = row.reduced (10).withTrimmedTop (20);
+    castratoBadge = inner.removeFromLeft (270).reduced (6, 4).withTrimmedTop (2);
+    inner.removeFromLeft (10);
+    placeKnobs (castratoKnobs, inner);
 }
