@@ -3,6 +3,16 @@
 
 using APVTS = juce::AudioProcessorValueTreeState;
 
+// FILTER lane: 0..1 <-> 120 Hz .. 18 kHz (exponential), the same curve the engine uses
+static juce::String seqCutText (float v)
+{
+    const float hz = 120.0f * std::pow (150.0f, v);
+    return hz >= 1000.0f ? juce::String (hz / 1000.0f, 1) + " kHz" : juce::String (juce::roundToInt (hz)) + " Hz";
+}
+static float seqCutFromHz (float hz) { return juce::jlimit (0.0f, 1.0f, std::log (juce::jmax (1.0f, hz) / 120.0f) / std::log (150.0f)); }
+
+juce::StringArray PossessedProcessor::seqSoundNames() { return { "As Set", "Demon", "Legion", "Castrato", "Hell Spawn", "War Zone", "Clean" }; }
+
 APVTS::ParameterLayout PossessedProcessor::createLayout()
 {
     using namespace juce;
@@ -19,12 +29,18 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
             if (sfx == "dB") return String (v, 1) + " dB";
             if (sfx == "s")  return String (v, 2) + " s";
             if (sfx == "ms") return v < 10.0f ? String (v, 1) + " ms" : String (roundToInt (v)) + " ms";
+            if (sfx == "pan") return std::abs (v) < 0.005f ? String ("C") : (v < 0 ? "L " : "R ") + String (roundToInt (std::abs (v) * 100.0f));
+            if (sfx == "cut") return v > 0.995f ? String ("Open") : seqCutText (v);
+            if (sfx == "x") return String (roundToInt (v)) + "x";
             return String (roundToInt (v * 100.0f)) + "%";
         };
         auto fromText = [sfx] (const String& t)
         {
             const float v = t.retainCharacters ("-+.0123456789").getFloatValue();
             if (sfx == "Hz" && t.containsIgnoreCase ("k")) return v * 1000.0f;
+            if (sfx == "pan") return t.trim().startsWithIgnoreCase ("L") ? -std::abs (v) / 100.0f : std::abs (v) / 100.0f;
+            if (sfx == "cut") return t.containsIgnoreCase ("open") ? 1.0f : seqCutFromHz (t.containsIgnoreCase ("k") ? v * 1000.0f : v);
+            if (sfx == "x") return v;
             if (sfx.isEmpty()) return v / 100.0f;
             return v;
         };
@@ -85,14 +101,8 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     toggle ("repeatOn", "Repeat On", false);
     choice ("repeatLength", "Repeat Length", { "1/4", "1/8", "1/16", "1/32", "1/64" }, 2);
     add ("repeatDrop", "Repeat Drop", -12, 12, 0, -1, "st", 0.1f);
-    toggle ("tapeOn", "Tape Stop On", false);
-    add ("tapeTime", "Tape Stop Time", 0.1f, 4, 0.8f, 0.8f, "s");
-    toggle ("freezeOn", "Freeze On", false);
-    add ("freezeSize", "Freeze Size", 0, 1, 0.4f);
-    add ("freezeMix", "Freeze Mix", 0, 1, 0.7f);
-    toggle ("diveOn", "Dive On", false);
-    add ("diveAmount", "Dive Amount", -24, 24, -12, -1, "st", 0.1f);
-    add ("diveTime", "Dive Time", 0.05f, 4, 1, 0.8f, "s");
+    // (TAPE STOP, FREEZE and PITCH DIVE were removed in 1.11.0; sessions and presets that still hold them load fine
+    // and simply skip them)
     add ("outputDb", "Output", -36, 12, 0, -1, "dB");
 
     // ---- CASTRATO: old gramophone record + ethereal pitch-up (added in 1.6.0, kept last so existing automation is untouched)
@@ -125,6 +135,20 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     // ---- REVERB rooms + reverse reverb (added in 1.8.0, appended last; the defaults keep the old Classic reverb)
     choice ("reverbType", "Reverb Type", { "Classic", "Cathedral", "Crypt", "Iron Plate", "Sewer Pipe", "Coffin" }, 0);
     toggle ("reverbReverse", "Reverb Reverse", false);
+
+    // ---- STEP SEQUENCER lanes (added in 1.11.0, appended last). The GATE lane is the original step0..15.
+    add ("seqSwing", "Seq Swing", 0, 1, 0);
+    for (int i = 0; i < 16; ++i)
+    {
+        const String n (i + 1);
+        add (("seqPan" + String (i)).toRawUTF8(), ("Seq Pan " + n).toRawUTF8(), -1, 1, 0, -1, "pan", 0.01f);
+        add (("seqCut" + String (i)).toRawUTF8(), ("Seq Filter " + n).toRawUTF8(), 0, 1, 1, -1, "cut");
+        add (("seqPitch" + String (i)).toRawUTF8(), ("Seq Pitch " + n).toRawUTF8(), -12, 12, 0, -1, "st", 1.0f);
+        choice (("seqSound" + String (i)).toRawUTF8(), ("Seq Sound " + n).toRawUTF8(), seqSoundNames(), 0);
+        add (("seqChance" + String (i)).toRawUTF8(), ("Seq Chance " + n).toRawUTF8(), 0, 1, 1, -1, "", 0.01f);
+        add (("seqRatchet" + String (i)).toRawUTF8(), ("Seq Ratchet " + n).toRawUTF8(), 1, 4, 1, -1, "x", 1.0f);
+        toggle (("seqRev" + String (i)).toRawUTF8(), ("Seq Reverse " + n).toRawUTF8(), false);
+    }
     return { ps.begin(), ps.end() };
 }
 
@@ -138,7 +162,16 @@ PossessedProcessor::PossessedProcessor()
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
             if (! isFxParam (rp->getParameterID()))
                 paramPtrs.push_back ({ rp->getParameterID(), apvts.getRawParameterValue (rp->getParameterID()) });
-    for (int i = 0; i < 16; ++i) stepPtrs[(size_t) i] = apvts.getRawParameterValue ("step" + juce::String (i));
+    for (int i = 0; i < 16; ++i)
+    {
+        const juce::String n (i);
+        stepPtrs[(size_t) i] = apvts.getRawParameterValue ("step" + n);
+        auto& l = lanePtrs[(size_t) i];
+        l.pan = apvts.getRawParameterValue ("seqPan" + n); l.cut = apvts.getRawParameterValue ("seqCut" + n);
+        l.pitch = apvts.getRawParameterValue ("seqPitch" + n); l.sound = apvts.getRawParameterValue ("seqSound" + n);
+        l.chance = apvts.getRawParameterValue ("seqChance" + n); l.ratchet = apvts.getRawParameterValue ("seqRatchet" + n);
+        l.rev = apvts.getRawParameterValue ("seqRev" + n);
+    }
 }
 
 bool PossessedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
@@ -151,7 +184,7 @@ bool PossessedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) con
 
 bool PossessedProcessor::isFxParam (const juce::String& id)
 {
-    for (auto* prefix : { "stutter", "step", "repeat", "tape", "freeze", "dive" })
+    for (auto* prefix : { "stutter", "step", "repeat", "seq" })
         if (id.startsWith (prefix)) return true;
     return false;
 }
@@ -164,13 +197,18 @@ void PossessedProcessor::pullFxParams()
     f.stutterOn = on ("stutterOn"); f.stutterTails = on ("stutterTails");
     f.stutterRate = (int) val ("stutterRate"); f.stutterSteps = (int) val ("stutterSteps");
     f.stutterDepth = val ("stutterDepth"); f.stutterSmooth = val ("stutterSmooth");
-    uint16_t pattern = 0;
-    for (int i = 0; i < 16; ++i) if (stepPtrs[(size_t) i]->load() > 0.5f) pattern |= (uint16_t) (1u << i);
-    f.stutterPattern = pattern;
+    f.swing = val ("seqSwing");
+    uint16_t pattern = 0, rev = 0;
+    for (size_t i = 0; i < 16; ++i)
+    {
+        if (stepPtrs[i]->load() > 0.5f) pattern |= (uint16_t) (1u << i);
+        const auto& l = lanePtrs[i];
+        if (l.rev->load() > 0.5f) rev |= (uint16_t) (1u << i);
+        f.pan[i] = l.pan->load(); f.cut[i] = l.cut->load(); f.pitch[i] = std::round (l.pitch->load());
+        f.sound[i] = (int) (l.sound->load() + 0.5f); f.chance[i] = l.chance->load(); f.ratchet[i] = (int) (l.ratchet->load() + 0.5f);
+    }
+    f.stutterPattern = pattern; f.reversePattern = rev;
     f.repeatOn = on ("repeatOn"); f.repeatLength = (int) val ("repeatLength"); f.repeatDrop = val ("repeatDrop");
-    f.tapeOn = on ("tapeOn"); f.tapeTime = val ("tapeTime");
-    f.freezeOn = on ("freezeOn"); f.freezeSize = val ("freezeSize"); f.freezeMix = val ("freezeMix");
-    f.diveOn = on ("diveOn"); f.diveAmount = val ("diveAmount"); f.diveTime = val ("diveTime");
 }
 
 void PossessedProcessor::pullParams()
@@ -261,13 +299,12 @@ void PossessedProcessor::applyPresetValues (const std::map<juce::String, float>&
 }
 
 // Every version since 1.0 kept the parameter IDs when a control was relabelled (REVERSE became BACKWARDS ECHO, LAYER
-// became SECOND VOICE, LO-FI became DEGRADE, DIVE became PITCH DIVE), so old presets load by ID. This table also accepts
-// the panel labels, for hand-edited or shared files; if an ID is ever renamed, map the old ID to the new one here.
+// became SECOND VOICE, LO-FI became DEGRADE), so old presets load by ID. Removed controls
+// (TAPE STOP, FREEZE, PITCH DIVE in 1.11.0) are skipped. This table also accepts the panel labels, for hand-edited or shared files; if an ID is ever renamed, map the old ID to the new one here.
 static const std::pair<const char*, const char*> kLegacyIds[] = {
     { "backwardsEchoMix", "reverseMix" }, { "backwardsEchoLength", "reverseLength" },
     { "secondVoicePitch", "layerPitch" }, { "secondVoiceFormant", "layerFormant" }, { "secondVoiceLevel", "layerLevel" },
     { "degrade", "lofi" }, { "degradeNoise", "lofiNoise" },
-    { "pitchDiveOn", "diveOn" }, { "pitchDiveAmount", "diveAmount" }, { "pitchDiveTime", "diveTime" },
     { "dryWet", "mix" }, { "input", "inputDb" }, { "output", "outputDb" },
 };
 

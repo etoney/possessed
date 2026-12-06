@@ -7,7 +7,7 @@ The plugin is laid out in three labelled sections, top to bottom. Hover any cont
 
 1. **Sounds**: the voice characters (Demon, Legion, Castrato, Hell Spawn, War Zone). Each has its own plate, which glows while that sound is in use.
 2. **Effects**: the building blocks every sound runs through. Shape the voice, dirty it, put it in a room.
-3. **Sequencer**: the tempo-synced stutter and the performance effects.
+3. **Sequencer**: the 16-step, eight-lane step sequencer, Repeat, and In / Out (levels).
 
 ## Sounds (top)
 | Section | What it does |
@@ -31,20 +31,17 @@ The plugin is laid out in three labelled sections, top to bottom. Hover any cont
 | **Delay** | Four types: **Digital** (clean), **Ping-Pong**, **Analog** (darker, saturating repeats with clock drift), **Tape** (wow and flutter, warm and degrading) |
 | **Reverb** | **Type** menu: **Classic** (the original 8-line FDN, tails up to ~14 s; saved songs keep it), or five convolution rooms made inside the plugin (no sample files): **Cathedral** (huge dark stone, slow bloom, ~4.5 s), **Crypt** (small stone vault, hard close reflections), **Iron Plate** (instant, bright, ringing), **Sewer Pipe** (iron tunnel, flutter echoes, hollow metallic ring), **Coffin** (tiny, boxy wooden box). Each room is stereo noise shaped partition by partition plus stamped early reflections, run through a uniform partitioned FFT convolver; **Size** is a per-partition decay, so it never rebuilds the response. **Reverse** switch: a true reverse reverb (the voice convolved with the room's response played backwards) that swells up into each word and stops as the word lands; it adds 1.2 s of reported latency so it can hear the word coming |
 | **Lo-Fi** | Global, applied to the whole output: **Degrade** narrows the bandwidth, adds wobble and saturation, then crushes the bits and sample rate as you turn it up. **Noise** adds tape hiss and crackle |
-| **In / Out** | Input gain, Dry/Wet, Output, meters |
 
 ## Sequencer (bottom)
-Performance effects for programmed or live mayhem. Each has a glowing **ON** switch. The switches are normal plugin parameters, so you can automate them in your DAW to hit an effect on an exact word or beat. Factory presets leave the Sequencer section alone, so a pattern you've programmed survives preset browsing. User presets save it.
+The bottom row holds the **Step Sequencer**, **Repeat** and **In / Out**. The ON switches are normal plugin parameters, so you can automate them to hit an effect on an exact word or beat. Factory presets leave the Sequencer alone, so a pattern you've programmed survives preset browsing. User presets save it. (Tape Stop, Freeze and Pitch Dive were removed in 1.11; old songs and presets that used them still load and skip those settings.)
 
 | Effect | What it does |
 |---|---|
-| **Stutter** | A 16-step sequencer locked to your song's tempo. **Lit steps cut the volume.** **Rate** sets the step size (1/4 to 1/32, plus 1/8T and 1/16T triplets). **Steps** sets the pattern length (1–16, for odd loops); steps past it dim. **Depth** sets how far the volume drops. **Smooth** rounds the edges (low = hard chop, high = pulsing). **Tails** lets delay and reverb ring through the cuts instead of chopping them. The current step glows as it plays |
+| **Step Sequencer** | 16 steps locked to your song's tempo with eight lanes on the same steps, edited one lane at a time (click a tab, click or drag across the steps; double-click or right-click resets a step, **Clear** resets the lane). **Gate**: lit steps cut the volume (the stutter). **Pan**: bounce the voice between the speakers. **Filter**: a resonant low-pass per step for talking sweeps. **Pitch**: ±12 semitones per step. **Sound**: hand a step to Demon, Legion, Castrato, Hell Spawn, War Zone or Clean. **Chance**: how likely a step is to fire. **Ratchet**: retrigger the step 2–4 times. **Reverse**: play the moment before the step backwards. **Rate** = step length (1/4 to 1/32, 1/8T, 1/16T), **Steps** = pattern length, **Depth** = gate depth, **Smooth** = gate/pan/filter edge softness, **Swing** = shuffle (≈67 % = triplet), **Tails** = delay and reverb ring through the gate cuts |
 | **Repeat** | The classic "s-s-s-stutter": grabs a tempo-synced slice (1/4 to 1/64) the moment you switch it on and loops it. **Drop** shifts the pitch each repeat (negative = sinking and dying, positive = rising panic) |
-| **Tape Stop** | Everything slows and drops in pitch until it grinds to silence. **Time** sets how long that takes. Switch off to snap back |
-| **Freeze** | Holds the last moment as a drifting, slightly detuned drone (a frozen scream) under the vocal. **Size** = grain length (short = buzzy, long = smeared), **Mix** = how loud the frozen sound is |
-| **Pitch Dive** | Slides the transformed voice down (or up) by **Amount** semitones over **Time**: a demonic drop at the end of a phrase, or a rising shriek |
+| **In / Out** | Input gain, Dry/Wet, Output, meters |
 
-Stutter's grid is offset for the plugin's latency, so the cuts land exactly on your song's beats. When the DAW is stopped, it free-runs at the session tempo. Every switch and step edge is crossfaded to avoid clicks.
+The grid is offset for the plugin's latency, so every lane lands exactly on your song's beats. When the DAW is stopped, it free-runs at the session tempo. Chance rolls are tied to the song position, so a bounce renders the same way every time. Every switch and step edge is crossfaded to avoid clicks.
 
 The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on, and the Reverb's Reverse switch 1.2 s; the plugin reports the new latency when it changes.
 
@@ -101,7 +98,7 @@ Output goes to `build/Possessed_artefacts/Release/`. See `readme.txt` for instal
 cmake --build build --target possessed_render
 ./build/possessed_render out_dir [your_vocal.wav]
 ```
-This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the FX rack (stutter timing, repeat loop accuracy, tape stop, freeze, dive, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo. `possessed_render_reverb out_dir` checks every reverb room (loudness against Classic, tail length following Size, no blow-ups when switching) and the Reverse reverb (reported latency, swell before each word, silence after it, Hell Spawn's swell still lined up) and renders demos.
+This checks pitch accuracy, neutral transparency, NaNs, levels and a clarity score, then renders every preset to WAV. `possessed_render_castrato out_dir` tests Castrato (bit-identical when off, pitch accuracy, horn band-limits, surface-noise level, wow depth, clicks when switching, preset levels) and renders demos. `possessed_render_fx out_dir` tests the Sequencer (gate timing, repeat loop accuracy, pan, pitch, filter, ratchet, reverse, chance and swing lanes, clicks, random switching) and renders demos. Pass a 16-bit WAV of your own voice to hear the presets on it. `possessed_render_warzone out_dir [voice.f32]` checks WAR ZONE (PTT click lands before the first word, receiver mutes between transmissions, radio band, clean switch-off) and renders a demo. `possessed_render_reverb out_dir` checks every reverb room (loudness against Classic, tail length following Size, no blow-ups when switching) and the Reverse reverb (reported latency, swell before each word, silence after it, Hell Spawn's swell still lined up) and renders demos.
 
 ## Update checker
 

@@ -497,10 +497,10 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     sec ("LO-FI",   { makeKnob ("lofi", "Degrade"), makeKnob ("lofiNoise", "Noise") });
     sec ("IN / OUT", { makeKnob ("inputDb", "Input"), makeKnob ("mix", "Dry/Wet"), makeKnob ("outputDb", "Output") });
 
-    // ---- FX rack
-    const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "PITCH DIVE" };
-    const char* fxOn[5] = { "stutterOn", "repeatOn", "tapeOn", "freezeOn", "diveOn" };
-    for (size_t i = 0; i < 5; ++i)
+    // ---- SEQUENCER (bottom): the step sequencer and Repeat (IN / OUT sits after them on the same row)
+    const char* fxTitles[2] = { "STEP SEQUENCER", "REPEAT" };
+    const char* fxOn[2] = { "stutterOn", "repeatOn" };
+    for (size_t i = 0; i < 2; ++i)
     {
         auto& f = fxSections[i];
         f.title = fxTitles[i]; f.onParam = fxOn[i];
@@ -508,18 +508,11 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
         addAndMakeVisible (f.power);
         f.att = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, f.onParam, f.power);
     }
-    fxKnobs[0] = { makeKnob ("stutterSteps", "Steps"), makeKnob ("stutterDepth", "Depth"), makeKnob ("stutterSmooth", "Smooth") };
+    fxKnobs[0] = { makeKnob ("stutterSteps", "Steps"), makeKnob ("stutterDepth", "Depth"), makeKnob ("stutterSmooth", "Smooth"), makeKnob ("seqSwing", "Swing") };
     fxKnobs[1] = { makeKnob ("repeatDrop", "Drop") };
-    fxKnobs[2] = { makeKnob ("tapeTime", "Time") };
-    fxKnobs[3] = { makeKnob ("freezeSize", "Size"), makeKnob ("freezeMix", "Mix") };
-    fxKnobs[4] = { makeKnob ("diveAmount", "Amount"), makeKnob ("diveTime", "Time") };
-    for (int i = 0; i < 16; ++i)
-    {
-        steps[(size_t) i].setTooltip ("Step " + juce::String (i + 1) + ": lit = volume cut");
-        addAndMakeVisible (steps[(size_t) i]);
-        stepAtts[(size_t) i] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "step" + juce::String (i), steps[(size_t) i]);
-    }
-    tailsButton.setTooltip ("Let delay and reverb ring through the cut steps");
+    addAndMakeVisible (laneEditor);
+    tailsButton.setTooltip ("Let delay and reverb ring through the cut (GATE) steps");
+    stutterRateBox.setTooltip ("Step length, locked to your song's tempo");
     addAndMakeVisible (tailsButton);
     tailsAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "stutterTails", tailsButton);
     stutterRateBox.addItemList ({ "1/4", "1/8", "1/16", "1/32", "1/8T", "1/16T" }, 1);
@@ -577,7 +570,7 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
 
     addChildComponent (updateBadge);
     updateBadge.setFont (tex::stencil (13.0f));
-    setSize (1180, 912);
+    setSize (1180, 940);
     startTimerHz (30);
 }
 
@@ -631,15 +624,11 @@ juce::String PossessedEditor::knobTip (const juce::String& id)
         { "inputDb", "Gain into the plugin (how hard the distortion is hit)" },
         { "mix", "Blend of your untouched voice and the processed one" },
         { "outputDb", "Final level" },
-        { "stutterSteps", "Pattern length (steps past it are dimmed)" },
-        { "stutterDepth", "How far the volume drops on a lit step" },
-        { "stutterSmooth", "Edge softness: low = hard chop, high = pulsing" },
-        { "repeatDrop", "Pitch change per repeat: negative = sinking, positive = rising panic" },
-        { "tapeTime", "How long the tape takes to grind to a stop" },
-        { "freezeSize", "Grain length of the frozen drone: short = buzzy, long = smeared" },
-        { "freezeMix", "How loud the frozen drone is" },
-        { "diveAmount", "How far the voice slides (semitones)" },
-        { "diveTime", "How long the slide takes" }
+        { "stutterSteps", "Pattern length for every lane (steps past it are dimmed)" },
+        { "stutterDepth", "How far the volume drops on a lit GATE step" },
+        { "stutterSmooth", "Edge softness of the gate, pan and filter steps: low = hard chop, high = gliding" },
+        { "seqSwing", "Delays every second step for a shuffle: 0 = straight, about 67% = triplet swing" },
+        { "repeatDrop", "Pitch change per repeat: negative = sinking, positive = rising panic" }
     };
     auto it = tips.find (id);
     return it != tips.end() ? it->second : juce::String();
@@ -681,6 +670,7 @@ void PossessedEditor::layoutSection (Section& s, juce::Rectangle<int> area)
         reverbReverseButton.setBounds (col.withSizeKeepingCentre (std::min (col.getWidth() - 2, 100), 24).translated (0, -8));
     }
     if (s.knobs.empty()) return;
+    if (inner.getHeight() > 120) inner = inner.withSizeKeepingCentre (inner.getWidth(), 112); // IN / OUT on the taller bottom row
     const int w = inner.getWidth() / (int) s.knobs.size();
     for (auto* k : s.knobs)
     {
@@ -715,7 +705,7 @@ void PossessedEditor::resized()
 
     // three labelled sections, top to bottom: SOUNDS, EFFECTS, SEQUENCER
     auto r = getLocalBounds().withTrimmedTop (130).reduced (12, 0).withTrimmedBottom (12);
-    const int gap = 8, bandH = 24, rowH = 130;
+    const int gap = 8, bandH = 24, rowH = 126;
     auto split = [gap] (juce::Rectangle<int> row, std::vector<float> weights)
     {
         std::vector<juce::Rectangle<int>> out; float total = 0; for (auto w : weights) total += w;
@@ -752,12 +742,14 @@ void PossessedEditor::resized()
     auto fxRow2 = r.removeFromTop (rowH);
     auto a = split (fxRow1, { 2.9f, 2.9f, 1.9f, 2.3f, 2.5f, 1.1f });
     for (size_t i = 0; i < 6; ++i) layoutSection (sections[i], a[i]);
-    auto b = split (fxRow2, { 2.1f, 3.1f, 2.9f, 1.8f, 3.4f });
-    for (size_t i = 0; i < 5; ++i) layoutSection (sections[6 + i], b[i]);
+    auto b = split (fxRow2, { 2.3f, 3.3f, 3.3f, 2.1f });
+    for (size_t i = 0; i < 4; ++i) layoutSection (sections[6 + i], b[i]);
 
-    // SEQUENCER: the tempo-synced stutter and the performance effects
+    // SEQUENCER: the step sequencer and Repeat, then IN / OUT at the end of the bottom row
     bandAreas[2] = r.removeFromTop (bandH);
     auto fxRow = r;
+    layoutSection (sections[10], fxRow.removeFromRight (300)); // IN / OUT
+    fxRow.removeFromRight (gap);
     layoutFxRack (fxRow);
 
     buildBackground();
@@ -928,7 +920,7 @@ void PossessedEditor::buildBackground()
         const char* names[3] = { "SOUNDS", "EFFECTS", "SEQUENCER" };
         const char* blurbs[3] = { "WHO'S TALKING  //  THE VOICE CHARACTERS",
                                   "SHAPE IT, DIRTY IT, PUT IT IN A ROOM",
-                                  "TEMPO-SYNCED STUTTER AND PERFORMANCE FX  //  AUTOMATE THE ON SWITCHES" };
+                                  "TEMPO-SYNCED STEP LANES: GATE, PAN, FILTER, PITCH, SOUND, CHANCE, RATCHET, REVERSE  //  LEVELS" };
         for (int i = 0; i < 3; ++i)
         {
             const auto band = bandAreas[(size_t) i].toFloat();
@@ -937,12 +929,12 @@ void PossessedEditor::buildBackground()
             juce::GlyphArrangement ga; ga.addLineOfText (tex::stencil (19.0f).withExtraKerningFactor (0.22f), names[i], 0, 0);
             const float nw = ga.getBoundingBox (0, -1, true).getWidth() + 8.0f;
             auto lbl = tex::distressedText (names[i], (int) nw + 8, (int) th, tex::stencil (19.0f), pal::signalHot, juce::Justification::centredLeft, scale, 0.2f, 31 + i, 0.22f);
-            auto sub = tex::distressedText (blurbs[i], 520, (int) th, tex::plainBold (10.0f), pal::paintDim, juce::Justification::centredLeft, scale, 0.15f, 61 + i, 0.18f);
+            auto sub = tex::distressedText (blurbs[i], 620, (int) th, tex::plainBold (10.0f), pal::paintDim, juce::Justification::centredLeft, scale, 0.15f, 61 + i, 0.18f);
             g.setColour (juce::Colours::black);
             g.setOpacity (0.7f); g.drawImage (lbl, juce::Rectangle<float> (band.getX() + 3.5f, ty + 1.5f, nw + 8.0f, th));
             g.setOpacity (1.0f); g.drawImage (lbl, juce::Rectangle<float> (band.getX() + 2.0f, ty, nw + 8.0f, th));
             const float sx = band.getX() + nw + 14.0f;
-            g.drawImage (sub, juce::Rectangle<float> (sx, ty + 1.0f, 520.0f, th));
+            g.drawImage (sub, juce::Rectangle<float> (sx, ty + 1.0f, 620.0f, th));
             // the rule: a scored groove with a rust highlight, from the end of the blurb to the edge
             juce::GlyphArrangement gs; gs.addLineOfText (tex::plainBold (10.0f).withExtraKerningFactor (0.18f), blurbs[i], 0, 0);
             const float rx = sx + gs.getBoundingBox (0, -1, true).getWidth() + 16.0f, ry = ty + th * 0.5f + 1.0f;
@@ -1124,10 +1116,8 @@ void PossessedEditor::timerCallback()
     if (proc.presetVersion.load() != lastPresetVersion) { refreshPresetBox(); repaint(); } // a preset can switch sound plates and sections on or off
     repaint (logoArea.expanded (4).withHeight (logoArea.getHeight() + 22));
 
-    const int cur = proc.currentStep.load();
-    const int len = (int) proc.apvts.getRawParameterValue ("stutterSteps")->load();
-    const bool stutOn = fxSections[0].power.getToggleState();
-    for (int i = 0; i < 16; ++i) steps[(size_t) i].setState (i == cur, i < len, stutOn);
+    laneEditor.update (proc.currentStep.load(), (int) proc.apvts.getRawParameterValue ("stutterSteps")->load(),
+                       fxSections[0].power.getToggleState());
     for (auto& f : fxSections)
         if (f.power.getToggleState() != f.wasOn) { f.wasOn = f.power.getToggleState(); repaint (f.bounds.expanded (16)); }
     for (auto& sp : soundPlates)
@@ -1405,32 +1395,6 @@ void PowerButton::paintButton (juce::Graphics& g, bool hi, bool)
     g.drawText (getButtonText(), r.withTrimmedLeft (r.getHeight() * 0.9f).withTrimmedRight (4), juce::Justification::centred);
 }
 
-void StepButton::paintButton (juce::Graphics& g, bool hi, bool)
-{
-    // chunky rusty pad; lit (cut) pads glow like a hot coil
-    auto r = getLocalBounds().toFloat().reduced (2.0f);
-    const bool cut = getToggleState();
-    const float alpha = active ? 1.0f : 0.3f;
-    g.setColour (juce::Colours::black.withAlpha (0.6f * alpha)); g.fillRoundedRectangle (r.translated (1.0f, 1.5f), 3.0f);
-    if (cut)
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffb2361a).withAlpha (alpha), r.getCentreX(), r.getY(),
-                                                 juce::Colour (0xff4a0e06).withAlpha (alpha), r.getCentreX(), r.getBottom(), false));
-    else
-        g.setGradientFill (juce::ColourGradient ((hi ? juce::Colour (0xff43332a) : juce::Colour (0xff302520)).withAlpha (alpha), r.getCentreX(), r.getY(),
-                                                 juce::Colour (0xff120d0b).withAlpha (alpha), r.getCentreX(), r.getBottom(), false));
-    g.fillRoundedRectangle (r, 3.0f);
-    g.setColour ((cut ? pal::signalHot : (hi ? pal::rustLight : juce::Colour (0xff5a3420))).withAlpha (alpha));
-    g.drawRoundedRectangle (r, 3.0f, cut ? 1.4f : 1.1f);
-    g.setColour (juce::Colours::black.withAlpha (0.25f * alpha));
-    g.drawLine (r.getRight() - 12, r.getBottom() - 3, r.getRight() - 3, r.getBottom() - 8, 1.0f);
-    if (current && running)
-    {
-        juce::Path p; p.addRoundedRectangle (r, 3.0f);
-        juce::DropShadow (pal::hazard.withAlpha (0.9f), 9, {}).drawForPath (g, p);
-        g.setColour (pal::hazard); g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 2.0f);
-    }
-}
-
 void PossessedEditor::placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<int> area)
 {
     if (ks.empty()) return;
@@ -1446,35 +1410,35 @@ void PossessedEditor::placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<
 void PossessedEditor::layoutFxRack (juce::Rectangle<int> row)
 {
     const int gap = 8;
-    const float weights[5] = { 4.6f, 1.6f, 2.05f, 1.95f, 1.95f };
-    float total = 0; for (auto w : weights) total += w;
-    const int avail = row.getWidth() - gap * 4;
-    for (size_t i = 0; i < 5; ++i)
+    auto seqB = row.removeFromLeft (row.getWidth() - 150 - gap);
+    row.removeFromLeft (gap);
+    auto repB = row;
+
+    // STEP SEQUENCER: TAILS, RATE and ON in the header; four knobs (2 x 2) left, the lane editor right
     {
-        const int w = i == 4 ? row.getWidth() : (int) ((float) avail * weights[i] / total);
-        auto b = row.removeFromLeft (w); row.removeFromLeft (gap);
-        auto& f = fxSections[i];
-        f.bounds = b;
-        f.power.setBounds (b.getRight() - 66, b.getY() + 5, 56, 22);
-        auto inner = b.reduced (10).withTrimmedTop (22);
-        if (i == 0) // STUTTER: rate + tails in the header, knobs left, 2x8 step grid right
-        {
-            stutterRateBox.setBounds (f.power.getX() - 86, b.getY() + 5, 78, 22);
-            tailsButton.setBounds (stutterRateBox.getX() - 76, b.getY() + 5, 68, 22);
-            placeKnobs (fxKnobs[i], inner.removeFromLeft (190));
-            inner.removeFromLeft (8);
-            stepArea = inner.withSizeKeepingCentre (inner.getWidth(), std::min (inner.getHeight(), 112));
-            const int cw = stepArea.getWidth() / 8, ch = stepArea.getHeight() / 2;
-            for (int s = 0; s < 16; ++s)
-                steps[(size_t) s].setBounds (stepArea.getX() + (s % 8) * cw + (s % 8 >= 4 ? 3 : 0) - 2, stepArea.getY() + (s / 8) * ch, cw - 2, ch - 2);
-        }
-        else if (i == 1) // REPEAT: length menu, drop knob
-        {
-            repeatLengthBox.setBounds (inner.removeFromTop (22).reduced (4, 0));
-            inner.removeFromTop (4);
-            placeKnobs (fxKnobs[i], inner);
-        }
-        else placeKnobs (fxKnobs[i], inner);
+        auto& f = fxSections[0];
+        f.bounds = seqB;
+        f.power.setBounds (seqB.getRight() - 66, seqB.getY() + 5, 56, 22);
+        stutterRateBox.setBounds (f.power.getX() - 86, seqB.getY() + 5, 78, 22);
+        tailsButton.setBounds (stutterRateBox.getX() - 76, seqB.getY() + 5, 68, 22);
+        auto inner = seqB.reduced (10, 8).withTrimmedTop (24);
+        auto knobCol = inner.removeFromLeft (150);
+        inner.removeFromLeft (12);
+        const int hh = knobCol.getHeight() / 2;
+        placeKnobs ({ fxKnobs[0][0], fxKnobs[0][1] }, knobCol.removeFromTop (hh));
+        placeKnobs ({ fxKnobs[0][2], fxKnobs[0][3] }, knobCol);
+        stepArea = inner;
+        laneEditor.setBounds (inner);
+    }
+    // REPEAT: length menu, drop knob
+    {
+        auto& f = fxSections[1];
+        f.bounds = repB;
+        f.power.setBounds (repB.getRight() - 66, repB.getY() + 5, 56, 22);
+        auto inner = repB.reduced (10).withTrimmedTop (26);
+        repeatLengthBox.setBounds (inner.removeFromTop (22).reduced (4, 0));
+        inner.removeFromTop (10);
+        placeKnobs (fxKnobs[1], inner.withSizeKeepingCentre (inner.getWidth(), std::min (inner.getHeight(), 100)));
     }
 }
 
@@ -1560,4 +1524,391 @@ void PossessedEditor::drawCastratoBadge (juce::Graphics& g, juce::Rectangle<floa
     g.setOpacity (1.0f);
     g.drawImage (c1, juce::Rectangle<float> (cb.getX(), ty, (float) tw, 18.0f));
     g.drawImage (c2, juce::Rectangle<float> (cb.getX(), ty + 18.0f, (float) tw, 12.0f));
+}
+
+//==============================================================================
+// STEP SEQUENCER lane editor
+namespace
+{
+const char* const kLaneNames[StepLaneEditor::NumLanes] = { "GATE", "PAN", "FILTER", "PITCH", "SOUND", "CHANCE", "RATCHET", "REVERSE" };
+const char* const kLaneTips[StepLaneEditor::NumLanes] = {
+    "GATE: lit steps cut the volume (the stutter). DEPTH sets how far, SMOOTH how soft",
+    "PAN: drag up for the right speaker, down for the left. Bounce the voice from side to side",
+    "FILTER: a resonant low-pass per step. Drag down to close it for a talking, wah-like sweep; top = open",
+    "PITCH: shift the voice up to 12 semitones up or down on each step, for a melody out of one note",
+    "SOUND: hand a step to one voice character (or CLEAN). Empty steps play the sounds as they're set above",
+    "CHANCE: how likely each step is to fire. A step that doesn't fire plays as an empty step in every lane",
+    "RATCHET: retrigger the step 2, 3 or 4 times (s-s-s-stutter)",
+    "REVERSE: lit steps play the moment just before them backwards" };
+const char* const kLaneHints[StepLaneEditor::NumLanes] = {
+    "LIT STEPS CUT THE VOLUME", "UP = RIGHT  //  DOWN = LEFT", "DRAG DOWN TO CLOSE THE FILTER", "DRAG UP OR DOWN, +/-12 SEMITONES",
+    "CLICK A ROW TO HAND THE STEP TO THAT SOUND", "HOW OFTEN EACH STEP FIRES", "DRAG UP FOR MORE REPEATS", "LIT STEPS PLAY BACKWARDS" };
+const char* const kLaneIdPrefix[StepLaneEditor::NumLanes] = { "step", "seqPan", "seqCut", "seqPitch", "seqSound", "seqChance", "seqRatchet", "seqRev" };
+const char* const kSoundRows[6] = { "DEMON", "LEGION", "CASTRATO", "HELL SPAWN", "WAR ZONE", "CLEAN" };
+}
+
+StepLaneEditor::StepLaneEditor (juce::AudioProcessorValueTreeState& s) : state (s)
+{
+    for (int l = 0; l < NumLanes; ++l)
+        for (int i = 0; i < 16; ++i)
+            params[(size_t) l][(size_t) i] = state.getParameter (kLaneIdPrefix[l] + juce::String (i));
+    setRepaintsOnMouseActivity (false);
+}
+
+float StepLaneEditor::plain (int ln, int step) const
+{
+    auto* p = param (ln, step);
+    return p != nullptr ? p->convertFrom0to1 (p->getValue()) : 0.0f;
+}
+
+void StepLaneEditor::setPlain (int ln, int step, float v)
+{
+    auto* p = param (ln, step);
+    if (p == nullptr) return;
+    const float norm = p->convertTo0to1 (p->getNormalisableRange().snapToLegalValue (v));
+    if (std::abs (p->getValue() - norm) < 1.0e-6f) return;
+    p->beginChangeGesture();
+    p->setValueNotifyingHost (norm);
+    p->endChangeGesture();
+    repaint();
+}
+
+bool StepLaneEditor::laneUsed (int ln) const
+{
+    for (int i = 0; i < 16; ++i)
+        if (auto* p = param (ln, i))
+            if (std::abs (p->getValue() - p->getDefaultValue()) > 1.0e-4f) return true;
+    return false;
+}
+
+void StepLaneEditor::resized()
+{
+    auto r = getLocalBounds();
+    tabArea = r.removeFromTop (22);
+    r.removeFromTop (4);
+    footer = r.removeFromBottom (14);
+    r.removeFromBottom (2);
+    labelCol = r.removeFromLeft (74);
+    grid = r;
+    auto t = tabArea;
+    clearArea = t.removeFromRight (52);
+    t.removeFromRight (6);
+    const int tw = t.getWidth() / NumLanes;
+    for (int l = 0; l < NumLanes; ++l)
+        tabs[(size_t) l] = t.removeFromLeft (l == NumLanes - 1 ? t.getWidth() : tw).reduced (1, 0);
+}
+
+juce::Rectangle<float> StepLaneEditor::cellBounds (int step) const
+{
+    // 16 cells in four groups of four, with a wider gap between groups
+    const float groupGap = 5.0f, gw = ((float) grid.getWidth() - 3.0f * groupGap) / 16.0f;
+    const float x = (float) grid.getX() + (float) step * gw + (float) (step / 4) * groupGap;
+    return { x + 1.0f, (float) grid.getY(), gw - 2.0f, (float) grid.getHeight() };
+}
+
+int StepLaneEditor::stepAtX (float x) const
+{
+    for (int i = 0; i < 16; ++i)
+    {
+        const auto c = cellBounds (i).expanded (3.5f, 0);
+        if (x >= c.getX() && x < c.getRight()) return i;
+    }
+    if (x < (float) grid.getX()) return 0;
+    if (x >= (float) grid.getRight()) return 15;
+    return -1;
+}
+
+float StepLaneEditor::valueForY (float y) const
+{
+    return juce::jlimit (0.0f, 1.0f, 1.0f - (y - (float) grid.getY()) / (float) std::max (1, grid.getHeight()));
+}
+
+juce::String StepLaneEditor::valueText (int ln, int step) const
+{
+    const float v = plain (ln, step);
+    switch (ln)
+    {
+        case Gate:    return v > 0.5f ? "CUT" : "OPEN";
+        case Reverse: return v > 0.5f ? "BACKWARDS" : "FORWARDS";
+        case Sound:   { const int s = juce::roundToInt (v); return s == 0 ? "AS SET" : juce::String (kSoundRows[juce::jlimit (0, 5, s - 1)]); }
+        case Ratchet: return juce::String (juce::roundToInt (v)) + "X";
+        default:      if (auto* p = param (ln, step)) return p->getText (p->getValue(), 16).toUpperCase(); return {};
+    }
+}
+
+void StepLaneEditor::resetStep (int step)
+{
+    if (auto* p = param (lane, step)) setPlain (lane, step, p->convertFrom0to1 (p->getDefaultValue()));
+    if (lane == Gate) setPlain (Gate, step, 0.0f); // reset = open (the factory pattern is only a starting point)
+}
+
+void StepLaneEditor::paintAt (juce::Point<float> pos, bool first)
+{
+    const int step = stepAtX (pos.x);
+    if (step < 0) return;
+    const float t = valueForY (pos.y);
+    switch (lane)
+    {
+        case Gate: case Reverse:
+            if (first) dragValue = plain (lane, step) > 0.5f ? 0.0f : 1.0f;
+            setPlain (lane, step, dragValue);
+            break;
+        case Sound:
+        {
+            const int row = juce::jlimit (0, 5, (int) ((pos.y - (float) grid.getY()) / ((float) grid.getHeight() / 6.0f)));
+            if (first) dragValue = juce::roundToInt (plain (Sound, step)) == row + 1 ? 0.0f : (float) (row + 1);
+            setPlain (Sound, step, dragValue);
+            break;
+        }
+        case Pan:     { float v = t * 2.0f - 1.0f; if (std::abs (v) < 0.07f) v = 0.0f; setPlain (Pan, step, v); break; }
+        case Filter:  setPlain (Filter, step, t > 0.97f ? 1.0f : t); break;
+        case Pitch:   setPlain (Pitch, step, (float) juce::roundToInt (t * 24.0f - 12.0f)); break;
+        case Chance:  setPlain (Chance, step, (float) juce::roundToInt (t * 20.0f) / 20.0f); break;
+        case Ratchet: setPlain (Ratchet, step, (float) juce::jlimit (1, 4, 1 + (int) (t * 4.0f))); break;
+        default: break;
+    }
+    hover = step;
+}
+
+void StepLaneEditor::mouseDown (const juce::MouseEvent& e)
+{
+    const auto pos = e.position;
+    lastMouse = pos;
+    for (int l = 0; l < NumLanes; ++l)
+        if (tabs[(size_t) l].toFloat().contains (pos)) { setLane (l); return; }
+    if (clearArea.toFloat().contains (pos))
+    {
+        for (int i = 0; i < 16; ++i) resetStep (i);
+        return;
+    }
+    if (! grid.toFloat().expanded (4.0f, 0).contains (pos)) return;
+    if (e.mods.isPopupMenu()) { const int st = stepAtX (pos.x); if (st >= 0) resetStep (st); return; }
+    dragging = true;
+    paintAt (pos, true);
+}
+
+void StepLaneEditor::mouseDrag (const juce::MouseEvent& e)
+{
+    lastMouse = e.position;
+    if (dragging) paintAt (e.position, false);
+}
+
+void StepLaneEditor::mouseUp (const juce::MouseEvent&) { dragging = false; }
+
+void StepLaneEditor::mouseDoubleClick (const juce::MouseEvent& e)
+{
+    if (! grid.toFloat().contains (e.position) || lane == Gate || lane == Reverse || lane == Sound) return; // toggles: a double-click is two clicks
+    const int st = stepAtX (e.position.x);
+    if (st >= 0) resetStep (st);
+}
+
+void StepLaneEditor::mouseMove (const juce::MouseEvent& e)
+{
+    lastMouse = e.position;
+    const int h = grid.toFloat().expanded (4.0f, 0).contains (e.position) ? stepAtX (e.position.x) : -1;
+    if (h != hover) { hover = h; repaint (footer); }
+}
+
+void StepLaneEditor::mouseExit (const juce::MouseEvent&) { if (hover != -1) { hover = -1; repaint (footer); } }
+
+juce::String StepLaneEditor::getTooltip()
+{
+    for (int l = 0; l < NumLanes; ++l)
+        if (tabs[(size_t) l].toFloat().contains (lastMouse)) return kLaneTips[l];
+    if (clearArea.toFloat().contains (lastMouse)) return "Reset every step of this lane";
+    if (grid.toFloat().contains (lastMouse)) return juce::String (kLaneTips[lane]) + ". Double-click or right-click a step to reset it";
+    return {};
+}
+
+void StepLaneEditor::update (int currentStep, int numSteps, bool isRunning)
+{
+    juce::int64 h = (juce::int64) lane * 1000003 + (isRunning ? currentStep : -1) * 131 + numSteps * 7 + (isRunning ? 1 : 0);
+    for (int l = 0; l < NumLanes; ++l)
+        for (int i = 0; i < 16; ++i)
+            if (auto* p = param (l, i))
+                h = h * 31 + (juce::int64) juce::roundToInt (p->getValue() * 10000.0f);
+    if (h == lastHash) return;
+    lastHash = h; cur = currentStep; len = numSteps; running = isRunning;
+    repaint();
+}
+
+void StepLaneEditor::paint (juce::Graphics& g)
+{
+    // ---- lane tabs: stamped tags; a lane that's been programmed shows a lit rivet
+    for (int l = 0; l < NumLanes; ++l)
+    {
+        const auto r = tabs[(size_t) l].toFloat();
+        const bool sel = l == lane;
+        g.setGradientFill (juce::ColourGradient (sel ? juce::Colour (0xff5a2010) : juce::Colour (0xff2a221d), 0, r.getY(),
+                                                 sel ? juce::Colour (0xff2a0c06) : juce::Colour (0xff120d0b), 0, r.getBottom(), false));
+        g.fillRoundedRectangle (r, 3.0f);
+        g.setColour (sel ? pal::signalHot : juce::Colour (0xff5a3420)); g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, sel ? 1.4f : 1.0f);
+        if (laneUsed (l))
+        {
+            const auto led = juce::Rectangle<float> (4.0f, 4.0f).withCentre ({ r.getRight() - 6.0f, r.getY() + 6.0f });
+            g.setColour (pal::signalHot.withAlpha (0.35f)); g.fillEllipse (led.expanded (2.0f));
+            g.setColour (pal::signalHot); g.fillEllipse (led);
+        }
+        g.setColour (sel ? pal::paint : pal::paintDim);
+        g.setFont (tex::stencil (12.5f).withExtraKerningFactor (0.06f));
+        g.drawFittedText (kLaneNames[l], r.toNearestInt().reduced (3, 0), juce::Justification::centred, 1, 0.7f);
+    }
+    {
+        const auto r = clearArea.toFloat();
+        g.setColour (juce::Colour (0xff1a1310)); g.fillRoundedRectangle (r, 3.0f);
+        g.setColour (juce::Colour (0xff5a3420)); g.drawRoundedRectangle (r.reduced (0.5f), 3.0f, 1.0f);
+        g.setColour (pal::paintDim); g.setFont (tex::stencil (12.0f).withExtraKerningFactor (0.08f));
+        g.drawText ("CLEAR", r, juce::Justification::centred);
+    }
+
+    // ---- the recessed grid
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.fillRoundedRectangle (grid.toFloat().expanded (3.0f).withLeft ((float) labelCol.getX()), 4.0f);
+
+    // axis labels down the left
+    g.setFont (tex::stencil (11.5f).withExtraKerningFactor (0.08f));
+    auto label3 = [&] (const char* top, const char* mid, const char* bot)
+    {
+        const auto c = labelCol.toFloat().reduced (6.0f, 0);
+        g.setColour (pal::paintDim);
+        g.drawText (top, c.withHeight (14.0f), juce::Justification::centredLeft);
+        if (mid != nullptr) g.drawText (mid, c.withSizeKeepingCentre (c.getWidth(), 14.0f), juce::Justification::centredLeft);
+        g.drawText (bot, c.withTrimmedTop (c.getHeight() - 14.0f), juce::Justification::centredLeft);
+    };
+    const float rowH6 = (float) grid.getHeight() / 6.0f;
+    switch (lane)
+    {
+        case Pan:     label3 ("RIGHT", "CENTRE", "LEFT"); break;
+        case Filter:  label3 ("OPEN", nullptr, "DARK"); break;
+        case Pitch:   label3 ("+12 ST", "0", "-12 ST"); break;
+        case Chance:  label3 ("ALWAYS", "50%", "NEVER"); break;
+        case Ratchet:
+            for (int k = 0; k < 4; ++k)
+            {
+                g.setColour (pal::paintDim);
+                g.drawText (juce::String (4 - k) + "X", labelCol.toFloat().reduced (6.0f, 0).withY ((float) grid.getY() + (float) k * (float) grid.getHeight() / 4.0f)
+                                                         .withHeight ((float) grid.getHeight() / 4.0f), juce::Justification::centredLeft);
+            }
+            break;
+        case Sound:
+            g.setFont (tex::stencil (10.5f).withExtraKerningFactor (0.04f));
+            for (int k = 0; k < 6; ++k)
+            {
+                g.setColour (pal::paintDim);
+                g.drawFittedText (kSoundRows[k], labelCol.reduced (6, 0).withY (grid.getY() + (int) ((float) k * rowH6)).withHeight ((int) rowH6),
+                                  juce::Justification::centredLeft, 1, 0.75f);
+            }
+            break;
+        case Gate:    label3 ("CUT", nullptr, ""); break;
+        case Reverse: label3 ("BACK", nullptr, ""); break;
+        default: break;
+    }
+
+    const auto hot = juce::Colour (0xffb2361a), hotDeep = juce::Colour (0xff4a0e06);
+    for (int i = 0; i < 16; ++i)
+    {
+        auto c = cellBounds (i);
+        const bool inRange = i < len;
+        const float alpha = inRange ? 1.0f : 0.3f;
+        const float v = plain (lane, i);
+        // the empty pad
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xff302520).withAlpha (alpha), c.getCentreX(), c.getY(),
+                                                 juce::Colour (0xff120d0b).withAlpha (alpha), c.getCentreX(), c.getBottom(), false));
+        g.fillRoundedRectangle (c, 2.5f);
+        g.setColour (juce::Colour (0xff5a3420).withAlpha (alpha)); g.drawRoundedRectangle (c, 2.5f, 1.0f);
+
+        auto lit = [&] (juce::Rectangle<float> r, float a = 1.0f)
+        {
+            if (r.getHeight() < 0.5f) return;
+            g.setGradientFill (juce::ColourGradient (hot.withAlpha (alpha * a), c.getCentreX(), r.getY(), hotDeep.withAlpha (alpha * a), c.getCentreX(), r.getBottom() + 4.0f, false));
+            g.fillRoundedRectangle (r, 2.0f);
+            g.setColour (pal::signalHot.withAlpha (alpha * a)); g.drawRoundedRectangle (r, 2.0f, 1.2f);
+        };
+        auto idle = [&] (juce::Rectangle<float> r) // a lane value left at its neutral setting
+        {
+            g.setColour (pal::rust.withAlpha (0.28f * alpha)); g.fillRoundedRectangle (r, 2.0f);
+        };
+        auto tag = [&] (const juce::String& txt, float y)
+        {
+            g.setColour (pal::paint.withAlpha (alpha));
+            g.setFont (tex::stencil (11.0f));
+            g.drawFittedText (txt, c.toNearestInt().withY ((int) y).withHeight (13), juce::Justification::centred, 1, 0.6f);
+        };
+        const auto in = c.reduced (2.0f);
+        const float midY = in.getCentreY();
+        switch (lane)
+        {
+            case Gate: if (v > 0.5f) lit (in); break;
+            case Reverse:
+                if (v > 0.5f)
+                {
+                    lit (in);
+                    juce::Path tri; const float s = std::min (in.getWidth() * 0.32f, 9.0f);
+                    tri.addTriangle (in.getCentreX() - s, midY, in.getCentreX() + s * 0.7f, midY - s, in.getCentreX() + s * 0.7f, midY + s);
+                    g.setColour (pal::paint.withAlpha (alpha)); g.fillPath (tri);
+                }
+                break;
+            case Pan: case Pitch:
+            {
+                const float n = lane == Pan ? v : v / 12.0f;
+                g.setColour (juce::Colour (0xff5a3420).withAlpha (alpha)); g.drawLine (in.getX(), midY, in.getRight(), midY, 1.0f);
+                if (std::abs (n) > 1e-3f)
+                {
+                    const float h = std::abs (n) * in.getHeight() * 0.5f;
+                    lit (n > 0 ? juce::Rectangle<float> (in.getX(), midY - h, in.getWidth(), h) : juce::Rectangle<float> (in.getX(), midY, in.getWidth(), h));
+                    if (lane == Pitch) tag ((v > 0 ? "+" : "") + juce::String (juce::roundToInt (v)), n > 0 ? midY + 2.0f : midY - 15.0f);
+                    else tag (v > 0 ? "R" : "L", n > 0 ? midY + 2.0f : midY - 15.0f);
+                }
+                break;
+            }
+            case Filter: case Chance:
+            {
+                const float h = juce::jlimit (0.0f, 1.0f, v) * in.getHeight();
+                const auto bar = in.withTop (in.getBottom() - h);
+                if (v > 0.995f) idle (bar); else lit (bar);
+                if (lane == Chance && v < 0.995f) tag (juce::String (juce::roundToInt (v * 100.0f)), in.getY() + 1.0f);
+                break;
+            }
+            case Ratchet:
+            {
+                const int n = juce::jlimit (1, 4, juce::roundToInt (v));
+                const float ch = in.getHeight() / 4.0f;
+                for (int k = 0; k < n; ++k)
+                {
+                    const auto block = juce::Rectangle<float> (in.getX(), in.getBottom() - (float) (k + 1) * ch + 1.0f, in.getWidth(), ch - 2.0f);
+                    if (n > 1) lit (block); else idle (block);
+                }
+                break;
+            }
+            case Sound:
+            {
+                for (int k = 1; k < 6; ++k)
+                {
+                    g.setColour (juce::Colour (0xff3a2418).withAlpha (alpha));
+                    g.drawLine (in.getX() + 2, (float) grid.getY() + (float) k * rowH6, in.getRight() - 2, (float) grid.getY() + (float) k * rowH6, 0.8f);
+                }
+                const int s = juce::roundToInt (v);
+                if (s > 0) lit (juce::Rectangle<float> (in.getX(), (float) grid.getY() + (float) (s - 1) * rowH6 + 1.5f, in.getWidth(), rowH6 - 3.0f));
+                break;
+            }
+            default: break;
+        }
+        // the playhead
+        if (running && i == cur)
+        {
+            for (int k = 1; k <= 3; ++k)   // glow around the pad, not over it, so the step's value stays readable
+            { g.setColour (pal::hazard.withAlpha (0.22f / (float) k)); g.drawRoundedRectangle (c.expanded ((float) k * 1.2f), 3.0f, 1.2f); }
+            g.setColour (pal::hazard); g.drawRoundedRectangle (c.reduced (0.5f), 2.5f, 2.0f);
+        }
+    }
+
+    // footer: how to use this lane, and the value under the mouse
+    g.setFont (tex::plainBold (10.0f).withExtraKerningFactor (0.1f));
+    g.setColour (pal::paintDim);
+    g.drawText (kLaneHints[lane], footer.toFloat().withTrimmedLeft ((float) labelCol.getWidth()), juce::Justification::centredLeft);
+    if (hover >= 0)
+    {
+        g.setColour (pal::paint);
+        g.drawText ("STEP " + juce::String (hover + 1) + "  //  " + valueText (lane, hover), footer.toFloat(), juce::Justification::centredRight);
+    }
 }

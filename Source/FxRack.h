@@ -1,6 +1,8 @@
-// POSSESSED — FX rack: performance effects with engage switches.
-// Stutter (tempo-synced step gate), Repeat (buffer stutter), Tape Stop, Freeze (granular hold), Dive (pitch drop/rise).
-// Self-contained (no JUCE).
+// POSSESSED — SEQUENCER section: the tempo-synced step sequencer and Repeat (buffer stutter).
+// The step sequencer runs eight lanes over the same 16 steps:
+//   GATE (stutter cut), PAN (bounce between speakers), FILTER (per-step low-pass), PITCH (+-12 st),
+//   SOUND (which voice character plays the step), CHANCE (probability), RATCHET (1-4 retriggers), REVERSE.
+// SWING delays every second step. Self-contained (no JUCE).
 #pragma once
 #include <algorithm>
 #include <array>
@@ -27,24 +29,30 @@ struct StereoRing
     }
 };
 
+// SOUND lane values (0 = the sounds as they're set on the SOUNDS plates)
+enum StepSound { kSoundAsSet = 0, kSoundDemon, kSoundLegion, kSoundCastrato, kSoundHellSpawn, kSoundWarZone, kSoundClean, kNumStepSounds };
+
 struct FxParams
 {
-    // Stutter: lit steps CUT the volume
+    // Step sequencer (the ON switch is stutterOn; IDs kept from the original stutter so old sessions load)
     bool stutterOn = false, stutterTails = false;
     int stutterRate = 2;          // 0 1/4, 1 1/8, 2 1/16, 3 1/32, 4 1/8T, 5 1/16T
     int stutterSteps = 16;        // pattern length 1..16
-    float stutterDepth = 1.0f;    // how far the volume drops on a lit step
-    float stutterSmooth = 3.0f;   // edge smoothing, ms
-    uint16_t stutterPattern = 0b0110110001101100;
+    float stutterDepth = 1.0f;    // how far the volume drops on a lit GATE step
+    float stutterSmooth = 3.0f;   // edge smoothing, ms (gate, pan and filter)
+    float swing = 0.0f;           // 0..1: every second step starts later (1 = 3:1)
+    uint16_t stutterPattern = 0b0110110001101100; // GATE lane: lit steps CUT the volume
+    uint16_t reversePattern = 0;                  // REVERSE lane
+    std::array<float, 16> pan    {};              // -1 (left) .. +1 (right)
+    std::array<float, 16> cut    {};              // FILTER lane, 0 (dark) .. 1 (open)
+    std::array<float, 16> pitch  {};              // semitones, -12 .. +12
+    std::array<float, 16> chance {};              // 0 .. 1
+    std::array<int, 16>   sound  {};              // StepSound
+    std::array<int, 16>   ratchet {};             // 1 .. 4
+    FxParams() { cut.fill (1.0f); chance.fill (1.0f); ratchet.fill (1); }
     // Repeat
     bool repeatOn = false; int repeatLength = 2; // 0 1/4, 1 1/8, 2 1/16, 3 1/32, 4 1/64
     float repeatDrop = 0.0f;      // semitones per repeat (negative = sinks, positive = rises)
-    // Tape stop
-    bool tapeOn = false; float tapeTime = 0.8f; // seconds to grind to a halt
-    // Freeze
-    bool freezeOn = false; float freezeSize = 0.4f, freezeMix = 0.7f;
-    // Dive
-    bool diveOn = false; float diveAmount = -12.0f, diveTime = 1.0f;
 };
 
 class FxRack
@@ -52,20 +60,27 @@ class FxRack
 public:
     FxParams p;
     int currentStep = -1;   // for the UI
-    float diveSemis = 0.0f; // current dive offset, applied to the voice by the engine
+
+    struct StepPos
+    {
+        int step = 0;           // 0..steps-1
+        long long index = 0;    // absolute step count (for CHANCE: the same song position always rolls the same)
+        double phase = 0;       // 0..1 through the step
+        double lenSamples = 1;  // this step's length (swing makes odd and even steps differ)
+        bool fires = true;      // CHANCE said yes
+    };
 
     void prepare (double sampleRate)
     {
         sr = sampleRate;
         history.prepare ((int) (sr * 3.5));
-        tape.prepare ((int) (sr * 6.0));
+        seqHist.prepare ((int) (sr * 6.5));
         repL.assign ((size_t) (sr * 3.1), 0.0f); repR.assign (repL.size(), 0.0f);
-        frzL.assign ((size_t) (sr * 1.0), 0.0f); frzR.assign (frzL.size(), 0.0f);
-        gate = 1.0f; repMix = tapeMix = frzEnv = 0.0f; wasRepeat = wasTape = wasFreeze = false;
-        diveSemis = 0.0f; freeBeat = 0.0;
+        gate = 1.0f; repMix = 0.0f; wasRepeat = false;
+        freeBeat = 0.0;
         xfadeCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.006));
-        frzCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.06));
-        for (auto& g : grains) g.active = false;
+        panS = 0.0f; cutS = 1.0f; rtMix = 0.0f; filtCount = 0;
+        for (auto& f : filt) f = {};
     }
 
     // The host shifts our output earlier by the plugin latency (delay compensation), so the step grid is
@@ -79,27 +94,52 @@ public:
         else { playing = false; ppq = freeBeat; }
     }
 
-    // Called once per block before the voice is processed: advances the dive.
-    void updateDive (int n)
-    {
-        const float target = p.diveOn ? p.diveAmount : 0.0f;
-        const float t = std::max (0.02f, p.diveOn ? p.diveTime : p.diveTime * 0.35f);
-        const float c = 1.0f - std::exp (-(float) n / (float) (sr * t * 0.35));
-        diveSemis += (target - diveSemis) * c;
-        if (std::abs (diveSemis) < 1e-3f && ! p.diveOn) diveSemis = 0.0f;
-    }
-
-    // Stutter gain at sample i of the block (also advances the step clock when i == n-1)
-    float stutterGain (int i)
+    // Where the grid is for the audio at sample i of this block, 'delay' samples behind the playhead
+    // (0 = the input; the plugin latency = the output).
+    StepPos stepAt (int i, int delay) const
     {
         static const double stepBeats[6] = { 1.0, 0.5, 0.25, 0.125, 1.0 / 3.0, 1.0 / 6.0 };
-        const double beat = ppq + (double) (i - latency) * bpm / 60.0 / sr;
+        const double beat = ppq + (double) (i - delay) * bpm / 60.0 / sr;
         const double len = stepBeats[std::clamp (p.stutterRate, 0, 5)];
+        const double s = 0.5 * (double) std::clamp (p.swing, 0.0f, 1.0f);
+        const double pair = 2.0 * len, first = len * (1.0 + s);
+        const long long pi = (long long) std::floor (beat / pair);
+        const double inPair = beat - (double) pi * pair;
+        StepPos sp;
+        double lenBeats;
+        if (inPair < first) { sp.index = pi * 2;     lenBeats = first;            sp.phase = inPair / first; }
+        else                { sp.index = pi * 2 + 1; lenBeats = len * (1.0 - s);  sp.phase = (inPair - first) / lenBeats; }
+        sp.phase = std::clamp (sp.phase, 0.0, 0.999999);
+        sp.lenSamples = std::max (1.0, lenBeats * 60.0 / bpm * sr);
         const int steps = std::clamp (p.stutterSteps, 1, 16);
-        const long long idx = (long long) std::floor (beat / len);
-        const int step = (int) (((idx % steps) + steps) % steps);
-        currentStep = p.stutterOn ? step : -1;
-        const bool cut = p.stutterOn && ((p.stutterPattern >> step) & 1u);
+        sp.step = (int) (((sp.index % steps) + steps) % steps);
+        const float ch = p.chance[(size_t) sp.step];
+        sp.fires = ch >= 0.999f || roll (sp.index) < ch;
+        return sp;
+    }
+
+    // PITCH lane, in semitones, for the input at sample i (0 while the sequencer is off or the step doesn't fire)
+    float pitchAt (int i) const
+    {
+        if (! p.stutterOn) return 0.0f;
+        const auto sp = stepAt (i, 0);
+        return sp.fires ? std::clamp (p.pitch[(size_t) sp.step], -12.0f, 12.0f) : 0.0f;
+    }
+
+    // SOUND lane for audio 'delay' samples behind the playhead (kSoundAsSet while off or the step doesn't fire)
+    int soundAt (int i, int delay) const
+    {
+        if (! p.stutterOn) return kSoundAsSet;
+        const auto sp = stepAt (i, delay);
+        return sp.fires ? std::clamp (p.sound[(size_t) sp.step], 0, kNumStepSounds - 1) : kSoundAsSet;
+    }
+
+    // GATE lane gain at sample i of the block (lit steps cut the volume)
+    float stutterGain (int i)
+    {
+        const auto sp = stepAt (i, latency);
+        currentStep = p.stutterOn ? sp.step : -1;
+        const bool cut = p.stutterOn && sp.fires && ((p.stutterPattern >> sp.step) & 1u);
         const float target = cut ? 1.0f - std::clamp (p.stutterDepth, 0.0f, 1.0f) : 1.0f;
         const float c = 1.0f - std::exp (-1.0f / (float) (sr * std::max (0.3f, p.stutterSmooth) * 0.001));
         gate += (target - gate) * c;
@@ -112,23 +152,10 @@ public:
         if (playing) freeBeat = std::fmod (freeBeat, 4096.0);
     }
 
-    // Post-mix chain for one stereo sample: Freeze -> Repeat -> [Stutter, if not Tails] -> Tape Stop
+    // Post-mix chain for one stereo sample: Repeat -> RATCHET / REVERSE -> [GATE, if not Tails] -> FILTER -> PAN
     void processSample (float& a, float& b, int i)
     {
         history.push (a, b);
-
-        // ---- Freeze: capture the last second on engage, then play drifting, detuned grains of it
-        if (p.freezeOn && ! wasFreeze) captureFreeze();
-        wasFreeze = p.freezeOn;
-        frzEnv += ((p.freezeOn ? 1.0f : 0.0f) - frzEnv) * frzCoef;
-        if (frzEnv > 1e-4f)
-        {
-            float fa = 0, fb = 0;
-            renderGrains (fa, fb);
-            const float m = std::clamp (p.freezeMix, 0.0f, 1.0f) * frzEnv;
-            a = a * (1.0f - 0.5f * m) + fa * m;
-            b = b * (1.0f - 0.5f * m) + fb * m;
-        }
 
         // ---- Repeat: loop a tempo-synced slice, optionally sinking/rising in pitch each pass
         if (p.repeatOn && ! wasRepeat) captureRepeat();
@@ -156,31 +183,97 @@ public:
             }
         }
 
-        // ---- Stutter (post position)
+        const auto sp = stepAt (i, latency);
+        const bool live = p.stutterOn && sp.fires;
+
+        // ---- RATCHET / REVERSE: the step's audio retriggered 2-4 times, and/or played backwards
+        seqHist.push (a, b);
+        {
+            const int n = live ? std::clamp (p.ratchet[(size_t) sp.step], 1, 4) : 1;
+            const bool rev = live && ((p.reversePattern >> sp.step) & 1u);
+            rtMix += (((n > 1 || rev) ? 1.0f : 0.0f) - rtMix) * xfadeCoef;
+            if (rtMix > 1e-4f)
+            {
+                const double L = sp.lenSamples, pos = sp.phase * L;
+                const int nn = std::max (n, 1);
+                const double S = L / (double) nn;                       // one retrigger
+                const int k = std::min (nn - 1, (int) (pos / S));
+                const double inSub = pos - (double) k * S;
+                // forwards: replay the step's first slice; backwards: the slice just before the step, reversed
+                double d = rev ? pos + inSub : (double) k * S;
+                d = std::clamp (d, 0.0, (double) seqHist.size - 4.0);
+                float ra, rb; seqHist.read ((double) seqHist.w - 1.0 - d, ra, rb);
+                const double fade = std::min ((double) sr * 0.003, S * 0.25);
+                const float win = (float) std::min ({ 1.0, inSub / fade, (S - inSub) / fade });
+                a += (ra * win - a) * rtMix; b += (rb * win - b) * rtMix;
+            }
+        }
+
+        // ---- GATE (post position)
         if (! p.stutterTails) { const float g = stutterGain (i); a *= g; b *= g; }
 
-        // ---- Tape stop: read back ever slower until it grinds to a halt
-        tape.push (a, b);
-        if (p.tapeOn && ! wasTape) { tapeRead = (double) tape.w - 1.0; tapeRate = 1.0f; }
-        wasTape = p.tapeOn;
-        tapeMix += ((p.tapeOn ? 1.0f : 0.0f) - tapeMix) * xfadeCoef;
-        if (tapeMix > 1e-4f)
+        const float smoothC = 1.0f - std::exp (-1.0f / (float) (sr * std::max (2.0f, p.stutterSmooth) * 0.001));
+
+        // ---- FILTER lane: a resonant low-pass that talks along with the steps (1 = open)
         {
-            float ta = 0, tb = 0;
-            tape.read (tapeRead, ta, tb);
-            const float level = std::min (1.0f, tapeRate * 6.0f);
-            ta *= level; tb *= level;
-            a += (ta - a) * tapeMix; b += (tb - b) * tapeMix;
-            if (p.tapeOn)
+            const float target = live ? std::clamp (p.cut[(size_t) sp.step], 0.0f, 1.0f) : 1.0f;
+            cutS += (target - cutS) * smoothC;
+            const float wet = std::clamp ((1.0f - cutS) / 0.04f, 0.0f, 1.0f);
+            if (wet > 1e-4f || filt[0].active)
             {
-                tapeRate = std::max (0.0f, tapeRate - 1.0f / (std::max (0.05f, p.tapeTime) * (float) sr));
-                tapeRead += tapeRate;
+                if (filtCount-- <= 0)
+                {
+                    filtCount = 7;
+                    const float hz = 120.0f * std::pow (18000.0f / 120.0f, cutS);
+                    for (auto& f : filt) f.set (sr, hz, 2.2f);
+                }
+                const float fa = filt[0].lp (a), fb = filt[1].lp (b);
+                a += (fa - a) * wet; b += (fb - b) * wet;
+                filt[0].active = filt[1].active = wet > 1e-4f;
+                if (! filt[0].active) { filt[0].reset(); filt[1].reset(); }
+            }
+        }
+
+        // ---- PAN lane: bounce the voice between the speakers (the far side folds in, so nothing is lost)
+        {
+            const float target = live ? std::clamp (p.pan[(size_t) sp.step], -1.0f, 1.0f) : 0.0f;
+            panS += (target - panS) * smoothC;
+            if (std::abs (panS) > 1e-4f)
+            {
+                const float r = std::max (0.0f, panS), l = std::max (0.0f, -panS);
+                const float na = a * (1.0f - r) + b * l, nb = b * (1.0f - l) + a * r;
+                const float g = 1.0f / (1.0f + 0.29f * std::abs (panS));
+                a = na * g; b = nb * g;
             }
         }
     }
 
 private:
-    struct Grain { bool active = false; float pos = 0, start = 0, len = 1, rate = 1, phase = 0, pan = 0; };
+    // CHANCE: a fixed roll per absolute step, so a bounce renders the same way every time
+    static float roll (long long index)
+    {
+        uint64_t z = (uint64_t) index + 0x9E3779B97F4A7C15ull;
+        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull; z = (z ^ (z >> 27)) * 0x94D049BB133111EBull; z ^= z >> 31;
+        return (float) (z >> 40) * (1.0f / 16777216.0f);
+    }
+
+    struct LP // TPT state-variable low-pass
+    {
+        float ic1 = 0, ic2 = 0, a1 = 0, a2 = 0, a3 = 0; bool active = false;
+        void set (double sr, float hz, float q)
+        {
+            hz = std::clamp (hz, 20.0f, (float) sr * 0.45f);
+            const float g = std::tan (3.14159265f * hz / (float) sr), k = 1.0f / q;
+            a1 = 1.0f / (1.0f + g * (g + k)); a2 = g * a1; a3 = g * a2;
+        }
+        void reset() { ic1 = ic2 = 0; }
+        float lp (float x)
+        {
+            const float v3 = x - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3;
+            ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2;
+            return v2;
+        }
+    };
 
     void captureRepeat()
     {
@@ -195,57 +288,13 @@ private:
         repPos = 0.0f; repRate = 1.0f;
     }
 
-    void captureFreeze()
-    {
-        const int len = (int) frzL.size();
-        for (int k = 0; k < len; ++k)
-        {
-            const int src = history.wrap (history.w - len + k);
-            frzL[(size_t) k] = history.l[(size_t) src]; frzR[(size_t) k] = history.r[(size_t) src];
-        }
-        for (size_t g = 0; g < grains.size(); ++g) { grains[g].active = false; grains[g].phase = (float) g / (float) grains.size(); }
-    }
-
-    float rnd() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (float) (rs >> 8) * (1.0f / 16777216.0f); }
-
-    void renderGrains (float& outA, float& outB)
-    {
-        const float glen = (float) sr * (0.06f + 0.54f * std::clamp (p.freezeSize, 0.0f, 1.0f));
-        const int capLen = (int) frzL.size();
-        for (auto& g : grains)
-        {
-            if (! g.active || g.phase >= 1.0f)
-            {
-                // (re)start this grain somewhere in the most recent part of the capture
-                g.active = true;
-                g.len = glen;
-                const float maxStart = std::max (1.0f, (float) capLen - glen * 1.1f - 2.0f);
-                g.start = maxStart * (0.35f + 0.65f * rnd());
-                g.rate = std::pow (2.0f, (rnd() * 2.0f - 1.0f) * 0.12f / 12.0f); // +-12 cents
-                g.pan = rnd() * 1.2f - 0.6f;
-                if (g.phase >= 1.0f) g.phase -= 1.0f;
-                g.pos = g.phase * g.len;
-            }
-            const float rp = g.start + g.pos * g.rate;
-            const int i0 = std::clamp ((int) rp, 0, capLen - 2); const float f = rp - (float) i0;
-            const float sa = frzL[(size_t) i0] + (frzL[(size_t) i0 + 1] - frzL[(size_t) i0]) * f;
-            const float sb = frzR[(size_t) i0] + (frzR[(size_t) i0 + 1] - frzR[(size_t) i0]) * f;
-            const float win = std::sin (3.14159265f * g.phase); const float w2 = win * win;
-            outA += (sa * (1.0f - g.pan * 0.5f)) * w2 * 0.8f; // random-position grains sum incoherently: ~+4 dB makeup
-            outB += (sb * (1.0f + g.pan * 0.5f)) * w2 * 0.8f;
-            g.pos += 1.0f; g.phase = g.pos / g.len;
-        }
-    }
-
     double sr = 48000, bpm = 120, ppq = 0, freeBeat = 0; bool playing = false; int latency = 0;
-    float gate = 1.0f, xfadeCoef = 0.01f, frzCoef = 0.001f;
-    StereoRing history, tape;
-    std::vector<float> repL, repR, frzL, frzR;
+    float gate = 1.0f, xfadeCoef = 0.01f;
+    StereoRing history, seqHist;
+    std::vector<float> repL, repR;
     int repLen = 1; float repPos = 0, repRate = 1, repMix = 0;
-    double tapeRead = 0; float tapeRate = 1, tapeMix = 0;
-    float frzEnv = 0;
-    std::array<Grain, 4> grains;
-    bool wasRepeat = false, wasTape = false, wasFreeze = false;
-    uint32_t rs = 0x5EEDu;
+    bool wasRepeat = false;
+    float panS = 0.0f, cutS = 1.0f, rtMix = 0.0f; int filtCount = 0;
+    std::array<LP, 2> filt;
 };
 } // namespace poss
