@@ -71,6 +71,10 @@ inline const std::vector<Preset>& factoryPresets()
         { "Wendigo", { { "outputDb", -4.0f }, { "pitch", -3 }, { "formant", 4 }, { "rasp", 0.45f }, { "wobble", 0.3f }, { "layerPitch", 12 }, { "layerFormant", 6 },
                        { "layerLevel", 0.2f }, { "distType", 0 }, { "distDrive", 0.3f }, { "delayType", 3 }, { "delayMix", 0.15f },
                        { "delayTime", 430 }, { "delayFeedback", 0.35f }, { "reverbMix", 0.3f }, { "reverbSize", 0.7f } } },
+        // Hell Spawn: a possessed child. Everything lives in the HELL SPAWN section (switched on at its default settings):
+        // CHILD lifts the singer toward a child's pitch and throat (pull it to 0 for a real child), DEMON is the
+        // sub-harmonic layer, AIR the wide whisper, POLTERGEIST the reverse-reverb swell, DARK the subterranean tails.
+        { "Hell Spawn", { { "outputDb", 2.0f }, { "hellSpawnOn", 1 }, { "reverbMix", 0.22f }, { "reverbSize", 0.7f } } },
     };
     return p;
 }
@@ -89,10 +93,13 @@ inline void setParam (Params& p, const char* id, float v)
         { "delayMix", &Params::delayMix }, { "delayTime", &Params::delayTime }, { "delayFeedback", &Params::delayFeedback },
         { "reverbMix", &Params::reverbMix }, { "reverbSize", &Params::reverbSize }, { "mix", &Params::mix }, { "outputDb", &Params::outputDb },
         { "lofi", &Params::lofi }, { "lofiNoise", &Params::lofiNoise },
+        { "hellSpawnOn", &Params::hellSpawnOn }, { "hellSpawnChild", &Params::hellSpawnChild }, { "hellSpawnDemon", &Params::hellSpawnDemon },
+        { "hellSpawnAir", &Params::hellSpawnAir }, { "hellSpawnPoltergeist", &Params::hellSpawnPoltergeist }, { "hellSpawnDark", &Params::hellSpawnDark },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "filterType") == 0) { p.filterType = (int) (v + 0.5f); return; }
     if (std::strcmp (id, "delayType") == 0)  { p.delayType = (int) (v + 0.5f); return; }
+    if (std::strcmp (id, "hellSpawnSwell") == 0) { p.hellSpawnSwell = (int) (v + 0.5f); return; }
 }
 } // namespace poss

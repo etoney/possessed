@@ -300,6 +300,8 @@ private:
     std::array<Voice, 2> voices;
 };
 
+#include "HellSpawn.h" // HELL SPAWN (uses the building blocks above)
+
 //==============================================================================
 struct Params
 {
@@ -317,6 +319,9 @@ struct Params
     float reverbMix = 0, reverbSize = 0.6f;
     float lofi = 0, lofiNoise = 0;
     float mix = 1, outputDb = 0;
+    // HELL SPAWN: a possessed child (see HellSpawn.h). Defaults are the sound itself, so ON alone gets you there.
+    float hellSpawnOn = 0, hellSpawnChild = 5, hellSpawnDemon = 0.55f, hellSpawnAir = 0.45f, hellSpawnPoltergeist = 0.6f, hellSpawnDark = 0.65f;
+    int hellSpawnSwell = 0; // 0 Lookahead (swell before each word, adds latency), 1 Live (no added latency)
 };
 
 class Engine
@@ -325,14 +330,15 @@ public:
     Params params;
     FxRack fx; // performance effects (fx.p holds their settings)
 
-    int getLatency() const { return core.getLatency(); }
+    // Spectral core frame, plus HELL SPAWN's lookahead while it's switched on
+    int getLatency() const { return core.getLatency() + lookahead; }
 
     void prepare (double sampleRate, int /*maxBlock*/)
     {
         sr = sampleRate;
         core.prepare (sr);
         const int lat = core.getLatency();
-        dryL.prepare (lat + 8); dryR.prepare (lat + 8);
+        dryL.prepare (lat + HellSpawn::lookaheadSamples (sr) + 8); dryR.prepare (lat + HellSpawn::lookaheadSamples (sr) + 8);
         agcCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.12)); agcIn = agcOut = 0; agcGain = 1;
 
         for (auto* s : { &sIn, &sOut, &sMix, &sGrowl, &sRasp, &sRing, &sDrive, &sCut, &sRes, &sWob,
@@ -387,8 +393,15 @@ public:
         }
         verbPre.prepare ((int) (sr * 0.05));
         verbHP.set (sr, 120.0f);
+        hell.prepare (sr);
+        const int la = HellSpawn::lookaheadSamples (sr);
+        laL.prepare (la + 8); laR.prepare (la + 8);
+        hellEng = params.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
+        lookahead = hell.extraLatency (hellLookaheadWanted());
+        for (auto* s : { &sAir, &sSwell }) s->setup (sr, 30.0f);
+        darkDamp = -1.0f; hellRingPh = 0.0f;
         fx.prepare (sr);
-        fx.setLatency (core.getLatency());
+        fx.setLatency (getLatency());
     }
 
     void snapSmoothers()
@@ -400,6 +413,8 @@ public:
         sSpread.reset (p.legionSpread); sRev.reset (p.reverseMix); sDelMix.reset (p.delayMix);
         sDelTime.reset (p.delayTime); sDelFb.reset (p.delayFeedback); sVerbMix.reset (p.reverbMix); sLayer.reset (p.layerLevel);
         sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise);
+        hellEng = p.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
+        sAir.reset (p.hellSpawnAir * hellEng); sSwell.reset (p.hellSpawnPoltergeist * hellEng);
     }
 
     // In-place stereo processing. R may equal L for mono.
@@ -407,17 +422,45 @@ public:
     {
         const auto& p = params;
         fx.updateDive (n);
-        core.pitch[0] = semisToRatio (clampf (p.pitch + fx.diveSemis, -36, 36));
-        core.pitch[1] = semisToRatio (clampf (p.layerPitch + fx.diveSemis, -36, 36));
-        core.formant[0] = semisToRatio (clampf (p.formant, -12, 12));
-        core.formant[1] = semisToRatio (clampf (p.layerFormant, -12, 12));
+        // HELL SPAWN engagement fades over ~60 ms so switching it doesn't click
+        const bool hellOn = p.hellSpawnOn > 0.5f;
+        hellEng += ((hellOn ? 1.0f : 0.0f) - hellEng) * (1.0f - std::exp (-(float) n / (float) (sr * 0.06)));
+        // ... it lifts the voice toward a child (formant a little less than pitch) and takes over the LAYER voice as
+        // the demon an octave below with its throat pushed the wrong way (an unnatural resonance, not just "deep")
+        const float hChild = clampf (p.hellSpawnChild, 0, 12) * hellEng;
+        core.pitch[0] = semisToRatio (clampf (p.pitch + hChild + fx.diveSemis, -36, 36));
+        core.pitch[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonSemis : p.layerPitch) + fx.diveSemis, -36, 36));
+        core.formant[0] = semisToRatio (clampf (p.formant + 0.9f * hChild, -12, 12));
+        core.formant[1] = semisToRatio (clampf (hellOn ? HellSpawn::kDemonFormant : p.layerFormant, -12, 12));
         core.whisper = p.whisper;
 
         sIn.t = dbToGain (p.inputDb); sOut.t = dbToGain (p.outputDb); sMix.t = p.mix;
         sGrowl.t = p.growl; sRasp.t = p.rasp; sRing.t = p.ringMix; sDrive.t = p.distDrive;
         sCut.t = p.cutoff; sRes.t = p.resonance; sWob.t = p.wobble; sLeg.t = p.legion; sSpread.t = p.legionSpread;
         sRev.t = p.reverseMix; sDelMix.t = p.delayMix; sDelTime.t = p.delayTime; sDelFb.t = p.delayFeedback;
-        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel; sLofi.t = p.lofi; sNoise.t = p.lofiNoise;
+        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel + (clampf (p.hellSpawnDemon, 0, 1) - p.layerLevel) * hellEng; sLofi.t = p.lofi; sNoise.t = p.lofiNoise;
+
+        // ---- HELL SPAWN per block: lookahead mode, swell shape, darker tails
+        float hellRingAmt = 0.0f, hellGlue = 0.0f;
+        {
+            const int la = hell.extraLatency (hellLookaheadWanted());
+            if (la != lookahead) { lookahead = la; laL.clear(); laR.clear(); fx.setLatency (getLatency()); }
+            const float polt = clampf (p.hellSpawnPoltergeist, 0, 1);
+            sAir.t = clampf (p.hellSpawnAir, 0, 1) * hellEng; sSwell.t = polt * hellEng;
+            const float dk = clampf (p.hellSpawnDark, 0, 1) * hellEng;
+            hell.setSwell (0.25f + 0.3f * polt, lookahead > 0, dk); // more poltergeist = a bigger AND longer intake
+            hellRingAmt = 0.4f * clampf (p.hellSpawnDemon, 0, 1) * hellEng; // metallic growl, rides on the demon
+            hellGlue = 0.7f * hellEng;                                       // light tape saturation glue
+            // DARK rolls the reverb and delay tails off: 6 kHz (untouched) down to ~2.5 kHz
+            const float damp = 6000.0f * std::pow (2500.0f / 6000.0f, dk);
+            if (std::abs (damp - darkDamp) > 1.0f)
+            {
+                darkDamp = damp;
+                for (auto& f : fdnDamp) f.set (sr, damp);
+                verbDarkLP.set (sr, 16000.0f * std::pow (3500.0f / 16000.0f, dk));
+                lastDelayType = -1; // re-voice the delay's feedback filter below
+            }
+        }
 
         const float ringInc = kTwoPi * clampf (p.ringFreq, 1.0f, 5000.0f) / (float) sr;
         const float revLen = clampf (p.reverseLength, 0.1f, 1.5f) * (float) sr;
@@ -432,7 +475,8 @@ public:
         if (p.delayType != lastDelayType)
         {
             lastDelayType = p.delayType;
-            const float lpHz = p.delayType == 2 ? 2300.0f : p.delayType == 3 ? 4200.0f : p.delayType == 1 ? 6500.0f : 12000.0f;
+            const float lpHz = std::min (p.delayType == 2 ? 2300.0f : p.delayType == 3 ? 4200.0f : p.delayType == 1 ? 6500.0f : 12000.0f,
+                                         12000.0f * std::pow (2800.0f / 12000.0f, clampf (p.hellSpawnDark, 0, 1) * hellEng));
             delLP_L.set (sr, lpHz); delLP_R.set (sr, lpHz);
         }
         const float lofiAmt = clampf (p.lofi, 0, 1);
@@ -450,8 +494,8 @@ public:
             const float inGain = sIn.next();
             const float xL = L[i] * inGain, xR = (stereo ? R[i] : L[i]) * inGain;
             dryL.push (xL); dryR.push (xR);
-            const float lat = (float) core.getLatency();
-            const float dL = dryL.read (lat + 1.0f), dR = dryR.read (lat + 1.0f);
+            const float lat = (float) getLatency();
+            const float dL = dryL.read (lat + 1.0f), dR = dryR.read (lat + 1.0f); // lat includes HELL SPAWN's lookahead
 
             // ---------------- spectral voice (mono)
             core.level[1] = sLayer.next();
@@ -469,6 +513,7 @@ public:
                 }
                 w *= agcGain;
             }
+            const float wCore = w; // the two transformed voices, before growl/rasp/ring/distortion (HELL SPAWN's air)
 
             // ---------------- growl: sub-octave dividers
             const float g = sGrowl.next();
@@ -515,6 +560,14 @@ public:
             ringPh += ringInc; if (ringPh > kTwoPi) ringPh -= kTwoPi;
             if (rm > 1e-4f) w = w * (1.0f - rm) + w * std::sin (ringPh) * rm * 1.3f;
 
+            // ---------------- HELL SPAWN: 45 Hz ring mod on a parallel bus + tape-style glue for child and demon
+            hellRingPh += kTwoPi * HellSpawn::kRingHz / (float) sr; if (hellRingPh > kTwoPi) hellRingPh -= kTwoPi;
+            if (hellGlue > 1e-4f)
+            {
+                w += w * std::sin (hellRingPh) * hellRingAmt;
+                w += (HellSpawn::glue (w) - w) * hellGlue;
+            }
+
             // ---------------- distortion
             const float dr = sDrive.next();
             if (dr > 1e-4f) w = distort (w, dr, p.distType);
@@ -560,6 +613,16 @@ public:
                 const float lg = leg * 0.55f;
                 sL = w * (1.0f - 0.3f * leg) + accL * lg;
                 sR = w * (1.0f - 0.3f * leg) + accR * lg;
+            }
+
+            // ---------------- HELL SPAWN: air layer around the head, poltergeist swell, lookahead delay
+            float swL = 0.0f, swR = 0.0f;
+            {
+                float aL, aR; hell.air (wCore, sAir.next(), aL, aR);
+                hell.swell (0.5f * (sL + sR), sSwell.next(), swL, swR); // sees the voice LOOKAHEAD early
+                sL += aL; sR += aR;
+                laL.push (sL); laR.push (sR);
+                if (lookahead > 0) { sL = laL.read ((float) lookahead + 1.0f); sR = laR.read ((float) lookahead + 1.0f); }
             }
 
             // ---------------- reverse echoes (two windowed backward-reading grains)
@@ -621,7 +684,8 @@ public:
             // ---------------- FDN reverb
             {
                 const float vm = sVerbMix.next();
-                verbPre.push (verbHP.hp (0.5f * (sL + sR)));
+                const float vIn = verbHP.hp (0.5f * (sL + sR));
+                verbPre.push (darkDamp < 5999.0f ? verbDarkLP.lp (vIn) : vIn);
                 if (vm > 1e-4f || verbActive > 0)
                 {
                     const float inV = verbPre.read ((float) sr * 0.02f);
@@ -644,6 +708,8 @@ public:
                     verbActive = vm > 1e-4f ? (int) (sr * rt60) : verbActive - 1;
                 }
             }
+
+            sL += swL; sR += swR; // poltergeist swell sits outside the reverb so it stays a clean intake of breath
 
             // ---------------- mix + output
             const float m = sMix.next(), og = sOut.next();
@@ -746,6 +812,9 @@ private:
     DelayLine dryL, dryR;
     Smooth sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;
     Rng rng { 0xDEADBEEFu };
+    // HELL SPAWN
+    HellSpawn hell; DelayLine laL, laR; int lookahead = 0; Smooth sAir, sSwell; float darkDamp = -1.0f, hellEng = 0.0f, hellRingPh = 0.0f; OnePole verbDarkLP;
+    bool hellLookaheadWanted() const { return params.hellSpawnOn > 0.5f && params.hellSpawnSwell == 0; }
 
     // growl
     SVF trackLP, trackLP2, subLP, sub2LP;

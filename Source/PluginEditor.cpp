@@ -467,6 +467,17 @@ PossessedEditor::PossessedEditor (PossessedProcessor& p)
     sec ("DELAY",   { makeKnob ("delayMix", "Mix"), makeKnob ("delayTime", "Time"), makeKnob ("delayFeedback", "Feedback") }, &delayTypeBox);
     sec ("REVERB",  { makeKnob ("reverbMix", "Mix"), makeKnob ("reverbSize", "Size") });
     sec ("LO-FI",   { makeKnob ("lofi", "Lo-Fi"), makeKnob ("lofiNoise", "Noise") });
+    // HELL SPAWN sits at the end of row 1 (kept last in 'sections' so the other rows' indices don't move)
+    sec ("HELL SPAWN", { makeKnob ("hellSpawnChild", "Child"), makeKnob ("hellSpawnDemon", "Demon"), makeKnob ("hellSpawnAir", "Air"),
+                         makeKnob ("hellSpawnPoltergeist", "Poltergeist"), makeKnob ("hellSpawnDark", "Dark") }, &hellSpawnSwellBox);
+    hellSpawnPower.setTooltip ("Engage HELL SPAWN (automatable)");
+    addAndMakeVisible (hellSpawnPower);
+    hellSpawnOnAtt = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment> (proc.apvts, "hellSpawnOn", hellSpawnPower);
+    hellSpawnSwellBox.addItemList ({ "Lookahead", "Live" }, 1);
+    hellSpawnSwellBox.setTooltip ("Lookahead: the poltergeist swell rises BEFORE each word (adds 0.6 s of latency your DAW compensates). "
+                                  "Live: no added latency, the swell rises behind each word instead");
+    addAndMakeVisible (hellSpawnSwellBox);
+    hellSpawnSwellAtt = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (proc.apvts, "hellSpawnSwell", hellSpawnSwellBox);
 
     // ---- FX rack
     const char* fxTitles[5] = { "STUTTER", "REPEAT", "TAPE STOP", "FREEZE", "DIVE" };
@@ -613,8 +624,10 @@ void PossessedEditor::resized()
     auto row1 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row2 = r.removeFromTop (rowH); r.removeFromTop (gap);
     auto row3 = r;
-    auto a = split (row1, { 3.2f, 3.0f, 2.2f });
+    auto a = split (row1, { 2.9f, 2.6f, 1.9f, 4.4f });
     for (int i = 0; i < 3; ++i) layoutSection (sections[(size_t) i], a[(size_t) i]);
+    layoutSection (sections[13], a[3]); // HELL SPAWN
+    hellSpawnPower.setBounds (hellSpawnSwellBox.getX() - 56, a[3].getY() + 5, 48, 22);
     auto b = split (row2, { 1.7f, 2.15f, 2.3f, 1.0f, 3.25f });
     for (int i = 0; i < 5; ++i) layoutSection (sections[(size_t) (3 + i)], b[(size_t) i]);
     auto c = split (row3, { 2.0f, 2.0f, 3.0f, 2.0f, 2.0f });
@@ -633,7 +646,7 @@ void PossessedEditor::buildBackground()
 
     struct PlateInfo { juce::Rectangle<float> r; juce::String title; bool hot; };
     std::vector<PlateInfo> plates;
-    for (auto& s : sections) plates.push_back ({ s.bounds.toFloat(), s.title, s.title == "VOICE" || s.title == "DEMON" || s.title == "LO-FI" });
+    for (auto& s : sections) plates.push_back ({ s.bounds.toFloat(), s.title, s.title == "VOICE" || s.title == "DEMON" || s.title == "LO-FI" || s.title == "HELL SPAWN" });
     for (auto& f : fxSections) plates.push_back ({ f.bounds.toFloat(), f.title, false });
     plates.push_back ({ badgeArea.toFloat(), {}, false });
     const auto stripe = stripeArea.toFloat();

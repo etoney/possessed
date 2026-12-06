@@ -8,6 +8,7 @@ A Castle Danger Music Company insert effect (VST3 / AU / Standalone, built with 
 | **Voice** | Phase-vocoder **Pitch** shift (±24 st) with independent **Formant** shift (±12 st, cepstral envelope). Low formants give a huge throat, high formants give a small child. **Whisper** scrambles the phase so the voice turns into a breathy, pitchless whisper |
 | **Layer** | A second voice from the same analysis, with its own pitch, formant and level. Use it for a demon an octave below or a ghost an octave above |
 | **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation |
+| **Hell Spawn** | A possessed child in one section, with its own **ON** switch. **Child** lifts the voice's pitch and formant toward a child (0 to +12 st, for an adult singer; 0 for a real child). **Demon** takes over the Layer voice as an octave-down twin with the formant pushed up (an unnatural throat), plus a 45 Hz parallel ring mod and light tape glue. **Air**: the voice above ~2.5 kHz, levelled hard, with breath noise, split into two drifting Haas delays around the head. **Poltergeist**: a reverse-reverb swell into each word (real-time convolution with a time-reversed dark hall, which is what reverse → reverb → reverse does offline). **Dark** rolls the reverb/delay tails off toward ~2.5 kHz. The menu picks **Lookahead** (adds 0.6 s of reported latency so the swell starts before each word, for mixing) or **Live** (no added latency, the swell rises behind each word) |
 | **Ring Mod** | Metallic, inhuman sidebands (5 Hz – 2 kHz) |
 | **Distort** | Tube, Fuzz, Bitcrush, Radio (band-limited, clipped, crackling), or Saturate (warm tape-style grit that keeps the words clear) |
 | **Filter** | Low-, band- or high-pass resonant filter |
@@ -32,9 +33,9 @@ Performance effects for programmed or live mayhem. Each has a glowing **ON** swi
 
 Stutter's grid is offset for the plugin's latency, so the cuts land exactly on your song's beats. When the DAW is stopped, it free-runs at the session tempo. Every switch and step edge is crossfaded to avoid clicks.
 
-The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation.
+The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on; the plugin reports the new latency when it changes.
 
-**17 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
+**18 factory presets:** Init (Clean), Demon, Lizzy's Playhouse, The Haunting, Possessed, Legion, Hellhound, The Entity, Static From Beyond, Old Witch, Siren of the Dead, Ventriloquist Dummy, Behind You, The Drowned, Found Footage, Cult Chant, Wendigo, Hell Spawn. Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
 
 **Your own presets:** dial in a sound and click **Save Preset...**, then type a name. Saved presets show up under **User Presets** in the preset menu (and in the < > arrows) in every project and every DAW. **Delete** removes the selected user preset. They're stored as small `.possessed` files you can back up or share:
 - macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`  (open Finder → Go → Go to Folder…)
