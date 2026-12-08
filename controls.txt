@@ -181,8 +181,8 @@ HELL SPAWN  (a possessed child)
                         word lands, like printing a reversed reverb by hand.
                         To hear the word coming, Possessed delays the audio
                         0.6 s more and tells your DAW, which lines it back up
-                        on playback (Fender Studio Pro, Logic, Ableton and
-                        others do this automatically). Use it for mixing.
+                        on playback (most DAWs do this automatically).
+                        Use it for mixing.
              Live       No extra delay, so you can sing through it. The
                         swell rises behind each word instead and cuts off,
                         swelling into the next word in a phrase.
@@ -293,9 +293,9 @@ BACKWARDS ECHO / DELAY / REVERB / LO-FI
              TYPE (Classic uses the Cathedral). SIZE sets how long the swell
              is (about 0.2 - 1.1 s). To hear each word coming, Possessed
              delays its output 1.2 s more while REVERSE is on and tells your
-             DAW, which lines it back up on playback (Fender Studio Pro,
-             Logic, Ableton and others do this automatically). Use it for
-             mixing; switch it off to sing through the plugin live.
+             DAW, which lines it back up on playback (most DAWs do this
+             automatically). Use it for mixing; switch it off to sing
+             through the plugin live.
              THE SUMMONING preset uses it.
   LO-FI      Global, applied to the whole output.
              DEGRADE: narrows the sound, adds wobble and saturation, then
