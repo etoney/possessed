@@ -129,8 +129,63 @@ inline const std::vector<Preset>& factoryPresets()
                                   { "pitch", -3 }, { "formant", -1 }, { "wobble", 0.35f }, { "spirits", 0.2f },
                                   { "delayType", 3 }, { "delayMix", 0.2f }, { "delayTime", 300 }, { "delayFeedback", 0.35f },
                                   { "reverbMix", 0.25f }, { "mix", 0.9f } } },
+
+        // ---- TONGUES: your own syllables, shuffled and reversed (some of the plain voice stays in so words surface through it)
+        { "Tongues", "TONGUES", { { "outputDb", 0.3f }, { "tonguesMix", 0.7f }, { "tonguesScramble", 0.6f }, { "tonguesReverse", 0.4f }, { "tonguesSpeed", 7 },
+                       { "pitch", -2 }, { "distType", 4 }, { "distDrive", 0.2f }, { "reverbType", 2 }, { "reverbMix", 0.22f }, { "reverbSize", 0.5f } } },
+        // two voices fighting over one throat: the demon speaks, something else babbles underneath
+        { "Exorcism", "TONGUES", { { "outputDb", -2.2f }, { "tonguesMix", 0.45f }, { "tonguesScramble", 0.85f }, { "tonguesReverse", 0.6f }, { "tonguesSpeed", 9 },
+                        { "demonMix", 0.75f }, { "growl", 0.5f }, { "rasp", 0.35f }, { "spirits", 0.35f }, { "pitch", -5 }, { "formant", -2 },
+                        { "distType", 4 }, { "distDrive", 0.3f }, { "reverbType", 1 }, { "reverbMix", 0.2f }, { "reverbSize", 0.5f } } },
+
+        // ---- BANSHEE: a shriek climbing out of the loud notes
+        { "Banshee", "BANSHEE", { { "outputDb", 1.7f }, { "bansheeMix", 0.65f }, { "bansheeWail", 0.65f }, { "bansheeShriek", 0.45f }, { "bansheeTremble", 0.3f },
+                       { "reverbMix", 0.25f }, { "reverbSize", 0.7f } } },
+        // mourning on an old record while the shriek builds behind it
+        { "Widow's Wail", "BANSHEE", { { "outputDb", 4.7f }, { "bansheeMix", 0.5f }, { "bansheeWail", 0.4f }, { "bansheeShriek", 0.2f }, { "bansheeTremble", 0.65f },
+                            { "castratoOn", 1 }, { "castratoMix", 0.45f }, { "castratoShift", 7 }, { "castratoHalo", 0.6f }, { "castratoHorn", 0.5f }, { "castratoScratch", 0.2f },
+                            { "castratoHiss", 0.2f }, { "castratoWow", 0.4f }, { "reverbMix", 0.3f }, { "reverbSize", 0.8f } } },
+
+        // ---- SWARM: the voice made out of insects
+        { "Swarm", "SWARM", { { "outputDb", 0.7f }, { "swarmMix", 0.75f }, { "swarmDensity", 0.7f }, { "swarmBuzz", 0.5f }, { "swarmScatter", 0.4f },
+                     { "reverbMix", 0.12f }, { "reverbSize", 0.4f } } },
+        { "Beelzebub", "SWARM", { { "outputDb", -3.9f }, { "swarmMix", 0.55f }, { "swarmDensity", 1.0f }, { "swarmBuzz", 0.7f }, { "swarmScatter", 0.55f },
+                         { "demonMix", 0.8f }, { "growl", 0.55f }, { "rasp", 0.3f }, { "spirits", 0.15f }, { "pitch", -9 }, { "formant", -4 },
+                         { "distType", 4 }, { "distDrive", 0.3f }, { "reverbType", 1 }, { "reverbMix", 0.2f }, { "reverbSize", 0.6f } } },
+
+        // ---- BLENDS: several sounds at once, set with the faders
+        { "Unholy Choir", "BLENDS", { { "outputDb", 4.1f }, { "legionMix", 0.75f }, { "legion", 0.75f }, { "legionSpread", 0.55f },
+                            { "demonMix", 0.5f }, { "growl", 0.4f }, { "rasp", 0.25f }, { "spirits", 0.4f },
+                            { "castratoOn", 1 }, { "castratoMix", 0.35f }, { "castratoShift", 12 }, { "castratoHalo", 0.7f }, { "castratoHorn", 0.3f },
+                            { "castratoScratch", 0.0f }, { "castratoHiss", 0.0f }, { "castratoWow", 0.2f },
+                            { "reverbType", 1 }, { "reverbMix", 0.3f }, { "reverbSize", 0.7f } } },
+        { "The Asylum", "BLENDS", { { "outputDb", 1.9f }, { "hellSpawnOn", 1 }, { "hellSpawnMix", 0.55f }, { "hellSpawnChild", 5 }, { "hellSpawnDemon", 0.4f }, { "hellSpawnAir", 0.45f },
+                          { "hellSpawnPoltergeist", 0.3f }, { "hellSpawnDark", 0.5f }, { "hellSpawnSwell", 1 },
+                          { "tonguesMix", 0.35f }, { "tonguesScramble", 0.7f }, { "tonguesReverse", 0.5f }, { "tonguesSpeed", 6 },
+                          { "bansheeMix", 0.3f }, { "bansheeWail", 0.5f }, { "bansheeShriek", 0.3f }, { "bansheeTremble", 0.5f },
+                          { "reverbType", 2 }, { "reverbMix", 0.25f }, { "reverbSize", 0.6f } } },
     };
     return p;
+}
+
+// Presets and songs from before 2.0 have no BLEND faders: a sound was simply on or off. Turn that into 100% or 0%, so
+// they sound as they always did. `Map` is any map from parameter ID to value; anything that already has a fader is left alone.
+template <typename Map>
+void addBlendToOldSettings (Map& m)
+{
+    for (auto* id : { "demonMix", "legionMix", "castratoMix", "hellSpawnMix", "warZoneMix", "tonguesMix", "bansheeMix", "swarmMix" })
+        if (m.find (id) != m.end()) return;
+    auto get = [&m] (const char* id) { auto it = m.find (id); return it != m.end() ? (float) it->second : 0.0f; };
+    // Demon and Legion had no switch: they were on when a knob was up. Knobs left at 0 go to their new defaults
+    // (nothing to hear while the fader is down).
+    const float g = get ("growl"), r = get ("rasp"), s = get ("spirits"), l = get ("legion");
+    const bool demon = g > 1e-3f || r > 1e-3f || s > 1e-3f, choir = l > 1e-3f;
+    m["demonMix"] = demon ? 1.0f : 0.0f;
+    m["legionMix"] = choir ? 1.0f : 0.0f;
+    if (demon) { m["growl"] = g; m["rasp"] = r; m["spirits"] = s; } else { m.erase ("growl"); m.erase ("rasp"); m.erase ("spirits"); }
+    if (! choir) m.erase ("legion");
+    const char* sw[3][2] = { { "castratoOn", "castratoMix" }, { "hellSpawnOn", "hellSpawnMix" }, { "warZoneOn", "warZoneMix" } };
+    for (auto& p : sw) { m[p[1]] = get (p[0]) > 0.5f ? 1.0f : 0.0f; m[p[0]] = 1.0f; }
 }
 
 // Write a parameter value (by ID) into the engine's Params struct.
@@ -154,6 +209,11 @@ inline void setParam (Params& p, const char* id, float v)
         { "hellSpawnAir", &Params::hellSpawnAir }, { "hellSpawnPoltergeist", &Params::hellSpawnPoltergeist }, { "hellSpawnDark", &Params::hellSpawnDark },
         { "warZoneOn", &Params::warZoneOn }, { "warZoneSquelch", &Params::warZoneSquelch }, { "warZoneCrunch", &Params::warZoneCrunch },
         { "warZoneStatic", &Params::warZoneStatic }, { "warZoneCombat", &Params::warZoneCombat }, { "warZoneDropout", &Params::warZoneDropout },
+        { "demonMix", &Params::demonMix }, { "legionMix", &Params::legionMix }, { "castratoMix", &Params::castratoMix },
+        { "hellSpawnMix", &Params::hellSpawnMix }, { "warZoneMix", &Params::warZoneMix },
+        { "tonguesMix", &Params::tonguesMix }, { "tonguesScramble", &Params::tonguesScramble }, { "tonguesReverse", &Params::tonguesReverse }, { "tonguesSpeed", &Params::tonguesSpeed },
+        { "bansheeMix", &Params::bansheeMix }, { "bansheeWail", &Params::bansheeWail }, { "bansheeShriek", &Params::bansheeShriek }, { "bansheeTremble", &Params::bansheeTremble },
+        { "swarmMix", &Params::swarmMix }, { "swarmDensity", &Params::swarmDensity }, { "swarmBuzz", &Params::swarmBuzz }, { "swarmScatter", &Params::swarmScatter },
     };
     for (auto& e : floats) if (std::strcmp (e.id, id) == 0) { p.*(e.f) = v; return; }
     if (std::strcmp (id, "distType") == 0)   { p.distType = (int) (v + 0.5f); return; }

@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Must come BEFORE project(), or CMake ignores them: universal (Apple Silicon + Intel), macOS 11+
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(POSSESSED VERSION 1.11.1)
+project(POSSESSED VERSION 2.0.0)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,6 +30,14 @@ juce_add_plugin(Possessed
     VST3_CATEGORIES Fx Pitch Shift
     AU_MAIN_TYPE kAudioUnitType_Effect)
 
+# lettering and the Castle Danger crest, built into the plugin
+juce_add_binary_data(PossessedAssets SOURCES
+    Assets/Cinzel-SemiBold.ttf
+    Assets/Inter-Regular.ttf
+    Assets/Inter-SemiBold.ttf
+    Assets/JetBrainsMono-Regular.ttf
+    Assets/crest.png)
+
 target_sources(Possessed PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp)
@@ -42,6 +50,7 @@ target_compile_definitions(Possessed PUBLIC
 
 target_link_libraries(Possessed
     PRIVATE
+        PossessedAssets
         juce::juce_audio_utils
         juce::juce_dsp
     PUBLIC
@@ -60,3 +69,5 @@ add_executable(possessed_render_warzone test/render_warzone.cpp)
 target_include_directories(possessed_render_warzone PRIVATE Source)
 add_executable(possessed_render_reverb test/render_reverb.cpp)
 target_include_directories(possessed_render_reverb PRIVATE Source)
+add_executable(possessed_check_blend test/check_blend.cpp)
+target_include_directories(possessed_check_blend PRIVATE Source)

@@ -1,6 +1,6 @@
 ===============================================================================
   POSSESSED  //  CONTROLS QUICK REFERENCE
-  Castle Danger Music Company  //  Pure Vocal Destruction
+  Castle Danger Music Company  //  Vocal Destruction
 ===============================================================================
 
 Possessed is an insert effect. Put it on a vocal track (or any track: guitar,
@@ -9,8 +9,9 @@ synth, drums) like you would an EQ or a reverb.
 The plugin is laid out in three labelled sections, and this guide follows
 it top to bottom, left to right:
 
-  SOUNDS      (top)     the voice characters: Demon, Legion, Castrato,
-                        Hell Spawn and War Zone
+  SOUNDS      (top)     eight voice characters with a blend fader each: Demon,
+                        Legion, Castrato, Hell Spawn, War Zone, Tongues,
+                        Banshee and Swarm
   EFFECTS     (middle)  shape the voice, dirty it, put it in a room
   SEQUENCER   (bottom)  the step sequencer, REPEAT, and IN / OUT (levels)
 
@@ -30,7 +31,7 @@ in Lookahead mode adds 0.6 s, and the REVERB's REVERSE switch adds 1.2 s
 
 
 -------------------------------------------------------------------------------
-HEADER
+HEADER  (drag the window's bottom right corner to resize it)
 -------------------------------------------------------------------------------
   PRESET MENU (top right)
       The factory presets are grouped by the SOUND they're built on, plus
@@ -44,6 +45,10 @@ HEADER
       CASTRATO   Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
       HELL SPAWN Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
       WAR ZONE   War Zone, Last Transmission, Static From Beyond
+      TONGUES    Tongues, Exorcism
+      BANSHEE    Banshee, Widow's Wail
+      SWARM      Swarm, Beelzebub
+      BLENDS     Unholy Choir, The Asylum
 
       Factory presets keep your INPUT knob and leave the SEQUENCER section
       alone, so a stutter pattern you've programmed survives preset browsing.
@@ -73,17 +78,24 @@ HEADER
       Deletes the selected user preset (asks first). Greyed out for factory
       presets.
 
-  THE EYES
-      Glow brighter and widen with your signal level. Just for fun (and fear).
-
 
 ===============================================================================
 SOUNDS  (top section)
 ===============================================================================
-The voice characters. Each sound has its own plate, and a plate glows while
-its sound is in use. Demon and Legion are in use whenever one of their knobs
-is up; Castrato, Hell Spawn and War Zone have their own glowing ON switch,
-a normal plugin parameter you can automate. Sounds can be combined.
+Each sound has its own BLEND FADER, 0 to 100%. At 0% the sound is off; at 100%
+you hear all of it. Blend any of them, in any amounts: two, three or all eight.
+
+  - Click a sound's name (or its arc around the crest) to edit it. Its own
+    controls appear on the right.
+  - The ring around the crest shows the blend: one arc per sound, filling up
+    with its fader. The crest glows with your voice.
+  - Double-click a fader to send it back to 0%.
+  - Every fader is a normal plugin parameter, so you can automate it.
+
+Presets and songs from before 2.0 sound the same as before: a sound that was on
+comes up at 100%. If a song automates the old ON switches (Castrato, Hell Spawn,
+War Zone), they still work. If a sound was switched off at the moment the song
+was saved, raise its fader once so the automation can bring it in.
 
 -------------------------------------------------------------------------------
 DEMON
@@ -122,10 +134,6 @@ centred around 800 Hz, nothing much below 200 Hz or above 4.5 kHz, a few
 clicks a second, a groove tick on every turn of the 78 rpm record, hiss about
 20 dB under the voice, and a slow pitch wander from the turntable.
 
-  ON         Engages Castrato (glows while on). It's a normal plugin
-             parameter, so you can automate it. Castrato settings are saved
-             with presets. Pick the CASTRATO or GRAMOPHONE SERAPH preset for a
-             ready-made sound.
   SHIFT      -12 to +24 semitones, added to the VOICE and SECOND VOICE pitch
              while Castrato is on. The formants rise about a third as much, so
              it sounds like a high adult voice, not a chipmunk. +7 to +12 is
@@ -153,12 +161,10 @@ HELL SPAWN  (a possessed child)
 -------------------------------------------------------------------------------
   A whole sound in one section: an innocent child's voice with a demon
   underneath, whispers around your head and ghostly breaths swelling into
-  every word. Click ON (or load the HELL SPAWN preset) and it works at its
+  every word. Raise its fader (or load the HELL SPAWN preset) and it works at its
   default settings. It's built for any singer: an adult voice gets lifted
   toward a child, a real child can turn CHILD down to 0.
 
-  ON         Engages it (automatable, fades in and out without clicks).
-             While it's on it takes over the SECOND VOICE for the demon.
   CHILD      0 to +12 semitones. Lifts the voice's pitch and throat
              (formant) toward a child. +5 suits most adult voices; less
              for a high voice, 0 for an actual child.
@@ -193,8 +199,7 @@ HELL SPAWN  (a possessed child)
 -------------------------------------------------------------------------------
 WAR ZONE  (the voice over a battlefield field radio)
 -------------------------------------------------------------------------------
-  ON switch: its own glowing switch (automatable, saved with presets).
-  When it's on, everything goes out over a cheap, overloaded field radio,
+  At 100%, everything goes out over a cheap, overloaded field radio,
   and the radio keys itself from your voice:
     - a push-to-talk click and a burst of white noise just BEFORE your first
       word (Possessed reads ahead into its own latency to get it there)
@@ -202,7 +207,7 @@ WAR ZONE  (the voice over a battlefield field radio)
     - a squelch tail ("chhh-k") the instant you stop
     - the battle around the radio operator, picked up by the mic and crushed
       through the same radio as your voice
-  The red TX lamp lights while the radio is transmitting. Between
+  The red lamp on its fader lights while the radio is transmitting. Between
   transmissions the radio is silent. Every sound is made inside the plugin.
 
   PTT (menu)   Click + Tail: click and noise burst at the start, squelch tail
@@ -219,6 +224,38 @@ WAR ZONE  (the voice over a battlefield field radio)
                random, and the signal fades. 0 = a clean link.
 
   Tip: put DELAY or REVERB after it in your DAW for a radio in a bunker.
+
+-------------------------------------------------------------------------------
+TONGUES  (speaking in tongues)
+-------------------------------------------------------------------------------
+  Your own syllables, cut apart as you sing and spoken back in the wrong order.
+  It talks when you talk and stops when you stop. At 100% only the tongues are
+  left; around 50% your real words surface through them.
+  SCRAMBLE   How far back it reaches for a syllable, and how uneven the
+             timing, pitch and position get.
+  REVERSE    How many syllables come out backwards.
+  SPEED      Syllables per second, 3 to 16.
+
+-------------------------------------------------------------------------------
+BANSHEE  (a shriek out of your loud notes)
+-------------------------------------------------------------------------------
+  Loud notes set off a shriek made from your own voice. It climbs for as long as
+  you hold the note and hangs in the air afterwards. It listens for notes that
+  are loud compared with the rest of the performance, so quiet singers can set
+  it off too. Your voice stays underneath.
+  WAIL       How far the pitch climbs (up to two octaves above you).
+  SHRIEK     How torn and piercing it is.
+  TREMBLE    Shaking pitch and volume.
+
+-------------------------------------------------------------------------------
+SWARM  (a voice made of insects)
+-------------------------------------------------------------------------------
+  Up to 28 insects buzz around the note you're singing, and your mouth shapes
+  are pressed onto the whole cloud, so the words are still in there.
+  DENSITY    How many insects.
+  BUZZ       From a soft hum to harsh, rasping wings.
+  SCATTER    How far they stray from the note and across the speakers, and
+             how long they linger after a word.
 
 
 ===============================================================================
@@ -255,7 +292,7 @@ RING MOD / DISTORT / FILTER / WOBBLE
                DRIVE sets the amount (0 = off).
   FILTER       Type menu: Off, Low-pass, Band-pass, High-pass.
                CUTOFF and RESO (resonance).
-  WOBBLE       WARBLE: seasick tape-style pitch wobble.
+  WOBBLE       DEPTH: seasick tape-style pitch wobble.
 
 -------------------------------------------------------------------------------
 BACKWARDS ECHO / DELAY / REVERB / LO-FI
@@ -352,7 +389,7 @@ STEP SEQUENCER  (was STUTTER)
             melody out of one held note. It moves both voices (the main
             and SECOND VOICE).
   SOUND     Hand a step to one voice character: DEMON, LEGION, CASTRATO,
-            HELL SPAWN, WAR ZONE, or CLEAN (no sound at all). The other
+            HELL SPAWN, WAR ZONE, TONGUES, BANSHEE, SWARM, or CLEAN (no sound at all). The other
             sounds are muted on that step. Empty steps play the sounds as
             they're set on the SOUNDS plates, so possession can flicker
             between voices. A sound you haven't dialled in still works on

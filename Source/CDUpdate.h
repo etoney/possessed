@@ -225,18 +225,18 @@ public:
         const float pulse = 0.5f + 0.5f * std::sin (phase);
         const float glow = hover ? 1.0f : 0.55f + 0.45f * pulse;
 
-        // a small riveted iron tag over the plate
-        g.setColour (juce::Colour (0xff1d1815));
+        // a small tag in the header
+        g.setColour (juce::Colour (0xff0a0f1c));
         g.fillRoundedRectangle (r, 3.0f);
-        g.setColour (juce::Colour (0xffd2452a).withAlpha (hover ? 0.95f : 0.55f + 0.25f * pulse));
+        g.setColour (juce::Colour (0xff2e86ff).withAlpha (hover ? 0.95f : 0.55f + 0.25f * pulse));
         g.drawRoundedRectangle (r, 3.0f, 1.2f);
 
         // the lamp
         const float d = r.getHeight() - 7.0f;
         const auto lamp = juce::Rectangle<float> (r.getX() + 5.0f, r.getCentreY() - d * 0.5f, d, d);
-        g.setColour (juce::Colour (0xffff6a3d).withAlpha (0.35f * glow));
+        g.setColour (juce::Colour (0xff6fb4ff).withAlpha (0.35f * glow));
         g.fillEllipse (lamp.expanded (3.0f * glow));
-        g.setColour (juce::Colour (0xff4a1d0c).interpolatedWith (juce::Colour (0xffff6a3d), glow));
+        g.setColour (juce::Colour (0xff123a78).interpolatedWith (juce::Colour (0xff6fb4ff), glow));
         g.fillEllipse (lamp);
         g.setColour (juce::Colours::white.withAlpha (0.45f * glow));
         g.fillEllipse (lamp.withSizeKeepingCentre (d * 0.35f, d * 0.35f).translated (-d * 0.15f, -d * 0.15f));
@@ -244,7 +244,7 @@ public:
         // UPDATE  V1.13.0 >
         auto text = r.withTrimmedLeft (lamp.getRight() - r.getX() + 6.0f).withTrimmedRight (5.0f);
         g.setFont (font);
-        g.setColour (juce::Colour (0xffeadfc4).withAlpha (hover ? 1.0f : 0.9f));
+        g.setColour (juce::Colour (0xffe6ecf7).withAlpha (hover ? 1.0f : 0.9f));
         g.drawFittedText ("UPDATE  V" + result.latest + "  >", text.toNearestInt(), juce::Justification::centredLeft, 1, 0.7f);
     }
 

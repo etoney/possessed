@@ -1,4 +1,4 @@
-// POSSESSED — Pure Vocal Destruction (voice transformer DSP engine).
+// POSSESSED — Vocal Destruction (voice transformer DSP engine).
 // Self-contained (no JUCE) so it can be tested offline.
 #pragma once
 #include <algorithm>
@@ -148,7 +148,7 @@ private:
 
 //==============================================================================
 // Phase-vocoder voice: independent pitch and formant shifting (cepstral envelope),
-// two synthesis voices (main + layer) from one analysis, and spectral "whisper".
+// several synthesis voices (lead, second voice, blended copies) from one analysis, and spectral "whisper".
 class SpectralCore
 {
 public:
@@ -174,7 +174,11 @@ public:
 
     int getLatency() const { return N; } // measured: one full frame
 
-    float pitch[2] { 1.0f, 0.5f }, formant[2] { 1.0f, 1.0f }, level[2] { 1.0f, 0.0f };
+    // 0..3 the lead voice, 4..5 the SECOND VOICE, 6..7 HELL SPAWN's demon twin. The extra copies carry CASTRATO's and
+    // HELL SPAWN's pitch shifts, so a half-blended sound is a mix of two in-tune voices, not one half-shifted voice.
+    // Silent copies (level 0) cost nothing.
+    static constexpr int kVoices = 8;
+    float pitch[kVoices] { 1, 1, 1, 1, 1, 1, 1, 1 }, formant[kVoices] { 1, 1, 1, 1, 1, 1, 1, 1 }, level[kVoices] { 1, 0, 0, 0, 0, 0, 0, 0 };
     float whisper = 0.0f;
 
     inline float process (float in)
@@ -228,7 +232,7 @@ private:
         // --- synthesis for each voice, summed into one spectrum
         for (auto& c : work) c = {};
         const float w = clampf (whisper, 0.0f, 1.0f);
-        for (int vi = 0; vi < 2; ++vi)
+        for (int vi = 0; vi < kVoices; ++vi)
         {
             if (level[vi] <= 1e-4f) continue;
             auto& v = voices[(size_t) vi];
@@ -301,12 +305,15 @@ private:
     FFT fft; Rng rng { 0xC0FFEEu };
     std::vector<float> window, inFifo, outFifo, accum, lastPhase, anaMag, anaFreq, flat, env, tmpMag, tmpPh;
     std::vector<std::complex<float>> buf, cep, work;
-    std::array<Voice, 2> voices;
+    std::array<Voice, (size_t) kVoices> voices;
 };
 
 #include "DemonSpirits.h" // DEMON > SPIRITS (uses the building blocks above)
 #include "HellSpawn.h" // HELL SPAWN (uses the building blocks above)
 #include "ConvReverb.h" // REVERB rooms + true reverse reverb (uses the building blocks above)
+#include "Tongues.h" // TONGUES, BANSHEE and SWARM (use the building blocks above)
+#include "Banshee.h"
+#include "Swarm.h"
 
 //==============================================================================
 struct Params
@@ -336,6 +343,13 @@ struct Params
     // WAR ZONE: battlefield field radio (see WarZone.h)
     float warZoneOn = 0, warZoneSquelch = 0.5f, warZoneCrunch = 0.55f, warZoneStatic = 0.4f;
     float warZoneCombat = 0.5f, warZoneDropout = 0.25f; int warZonePtt = 0; // PTT: 0 Click + Tail, 1 Tail Only, 2 Off
+    // BLEND faders, one per sound: 0 = not heard, 1 = the whole sound. (The older ON switches still work on top of
+    // them, for songs that automate them.)
+    float demonMix = 1, legionMix = 1, castratoMix = 1, hellSpawnMix = 1, warZoneMix = 1;
+    float tonguesMix = 0, tonguesScramble = 0.6f, tonguesReverse = 0.4f, tonguesSpeed = 7.0f;  // see Tongues.h
+    float bansheeMix = 0, bansheeWail = 0.65f, bansheeShriek = 0.45f, bansheeTremble = 0.3f;   // see Banshee.h
+    float swarmMix = 0, swarmDensity = 0.7f, swarmBuzz = 0.5f, swarmScatter = 0.4f;            // see Swarm.h
+    float hellAmount() const { return hellSpawnOn > 0.5f ? clampf (hellSpawnMix, 0, 1) : 0.0f; }
 };
 
 class Engine
@@ -356,7 +370,8 @@ public:
         agcCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.12)); agcIn = agcOut = 0; agcGain = 1;
 
         for (auto* s : { &sIn, &sOut, &sMix, &sGrowl, &sRasp, &sRing, &sDrive, &sCut, &sRes, &sWob,
-                         &sLeg, &sSpread, &sRev, &sDelMix, &sDelTime, &sDelFb, &sVerbMix, &sLayer, &sLofi, &sNoise, &sSpirits })
+                         &sLeg, &sSpread, &sRev, &sDelMix, &sDelTime, &sDelFb, &sVerbMix, &sLayer, &sTwin, &sLofi, &sNoise, &sSpirits,
+                         &sDemon, &sLegMix, &sTon, &sBan, &sSwa })
             s->setup (sr, 30.0f);
         sDelTime.setup (sr, 250.0f);
         snapSmoothers();
@@ -381,6 +396,7 @@ public:
         wobDrift.setup (sr, 6.0f, 0x1234u); wobDrift2.setup (sr, 0.9f, 0x4321u);
 
         legion.prepare (sr);
+        tongues.prepare (sr); banshee.prepare (sr); swarm.prepare (sr);
 
         const int revMax = (int) (sr * 1.6 * 2.2) + 16;
         revBufL.prepare (revMax); revBufR.prepare (revMax);
@@ -412,7 +428,7 @@ public:
         revHP.set (sr, 140.0f);
         const int la = maxLookahead();
         laL.prepare (la + 8); laR.prepare (la + 8); swDelL.prepare (la + 8); swDelR.prepare (la + 8);
-        hellEng = params.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
+        hellEng = params.hellAmount();
         lookahead = wantedLookahead();
         for (auto* s : { &sAir, &sSwell }) s->setup (sr, 30.0f);
         darkDamp = -1.0f; hellRingPh = 0.0f;
@@ -428,7 +444,7 @@ public:
     void pullCastrato (const Params& p)
     {
         auto& c = castrato.p;
-        c.on = p.castratoOn > 0.5f; c.shift = p.castratoShift; c.halo = p.castratoHalo; c.horn = p.castratoHorn;
+        c.mix = p.castratoOn > 0.5f ? clampf (p.castratoMix, 0, 1) : 0.0f; c.on = c.mix > 1e-3f; c.shift = p.castratoShift; c.halo = p.castratoHalo; c.horn = p.castratoHorn;
         c.scratch = p.castratoScratch; c.hiss = p.castratoHiss; c.wow = p.castratoWow;
     }
 
@@ -436,7 +452,7 @@ public:
     void pullWarZone (const Params& p)
     {
         auto& w = warzone.p;
-        w.on = p.warZoneOn > 0.5f; w.squelch = p.warZoneSquelch; w.crunch = p.warZoneCrunch; w.statik = p.warZoneStatic;
+        w.mix = p.warZoneOn > 0.5f ? clampf (p.warZoneMix, 0, 1) : 0.0f; w.on = w.mix > 1e-3f; w.squelch = p.warZoneSquelch; w.crunch = p.warZoneCrunch; w.statik = p.warZoneStatic;
         w.combat = p.warZoneCombat; w.dropout = p.warZoneDropout; w.ptt = p.warZonePtt;
     }
 
@@ -451,9 +467,10 @@ public:
         sCut.reset (p.cutoff); sRes.reset (p.resonance); sWob.reset (p.wobble); sLeg.reset (p.legion);
         sSpread.reset (p.legionSpread); sRev.reset (p.reverseMix); sDelMix.reset (p.delayMix);
         sDelTime.reset (p.delayTime); sDelFb.reset (p.delayFeedback); sVerbMix.reset (p.reverbMix); sLayer.reset (p.layerLevel);
-        sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise); sSpirits.reset (p.spirits);
+        sLofi.reset (p.lofi); sNoise.reset (p.lofiNoise); sSpirits.reset (p.spirits); sTwin.reset (p.hellSpawnDemon);
+        sDemon.reset (p.demonMix); sLegMix.reset (p.legionMix); sTon.reset (p.tonguesMix); sBan.reset (p.bansheeMix); sSwa.reset (p.swarmMix);
         pullCastrato(); castrato.snap();
-        hellEng = p.hellSpawnOn > 0.5f ? 1.0f : 0.0f;
+        hellEng = p.hellAmount();
         sAir.reset (p.hellSpawnAir * hellEng); sSwell.reset (p.hellSpawnPoltergeist * hellEng);
         pullWarZone(); warzone.snap();
     }
@@ -470,27 +487,36 @@ public:
         warzone.processBlockStart();
         pullCastrato (p);
         castrato.processBlockStart();
-        // Castrato lifts the whole voice (both spectral voices); the formants rise a little less than the pitch,
-        // so it sounds like a high, pure adult voice rather than a chipmunk
-        const float cEng = castrato.engagement();
-        const float cShift = clampf (p.castratoShift, -12, 24) * cEng, cForm = cShift * 0.3f;
-        // HELL SPAWN engagement fades over ~60 ms so switching it doesn't click
-        const bool hellOn = p.hellSpawnOn > 0.5f;
-        hellEng += ((hellOn ? 1.0f : 0.0f) - hellEng) * (1.0f - std::exp (-(float) n / (float) (sr * 0.06)));
-        // ... it lifts the voice toward a child (formant a little less than pitch) and takes over the LAYER voice as
-        // the demon an octave below with its throat pushed the wrong way (an unnatural resonance, not just "deep")
-        const float hChild = clampf (p.hellSpawnChild, 0, 12) * hellEng;
-        core.pitch[0] = semisToRatio (clampf (p.pitch + hChild + seqSemis + cShift, -36, 36));
-        core.pitch[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonSemis : p.layerPitch) + seqSemis + cShift, -36, 36));
-        core.formant[0] = semisToRatio (clampf (p.formant + 0.9f * hChild + cForm, -12, 12));
-        core.formant[1] = semisToRatio (clampf ((hellOn ? HellSpawn::kDemonFormant : p.layerFormant) + cForm, -12, 12));
+        // Castrato's lift: the formants rise a little less than the pitch, so it sounds like a high, pure adult voice
+        // rather than a chipmunk
+        const float cEng = castrato.engagement(), cShift = clampf (p.castratoShift, -12, 24), cForm = cShift * 0.3f;
+        // HELL SPAWN's blend moves over ~60 ms so it doesn't click
+        {
+            const float target = p.hellAmount();
+            hellEng += (target - hellEng) * (1.0f - std::exp (-(float) n / (float) (sr * 0.06)));
+            if (std::abs (target - hellEng) < 1e-4f) hellEng = target;
+        }
+        // ... it lifts the voice toward a child (formant a little less than pitch), with a demon twin an octave below,
+        // its throat pushed the wrong way (an unnatural resonance, not just "deep")
+        const float hChild = clampf (p.hellSpawnChild, 0, 12);
+        // each voice comes in up to four copies: as it is, with either lift, and with both. The blend faders crossfade them.
+        for (int v = 0; v < SpectralCore::kVoices; ++v)
+        {
+            const bool lead = v < 4, twin = v >= 6;
+            const bool child = lead && (v & 1), cast = lead ? (v & 2) != 0 : (v & 1) != 0;
+            const float semis = lead ? p.pitch : (twin ? HellSpawn::kDemonSemis : p.layerPitch);
+            const float form  = lead ? p.formant : (twin ? HellSpawn::kDemonFormant : p.layerFormant);
+            core.pitch[v]   = semisToRatio (clampf (semis + (child ? hChild : 0.0f) + seqSemis + (cast ? cShift : 0.0f), -36, 36));
+            core.formant[v] = semisToRatio (clampf (form + (child ? 0.9f * hChild : 0.0f) + (cast ? cForm : 0.0f), -12, 12));
+        }
         core.whisper = p.whisper;
 
         sIn.t = dbToGain (p.inputDb); sOut.t = dbToGain (p.outputDb); sMix.t = p.mix;
         sGrowl.t = p.growl; sRasp.t = p.rasp; sRing.t = p.ringMix; sDrive.t = p.distDrive;
         sCut.t = p.cutoff; sRes.t = p.resonance; sWob.t = p.wobble; sLeg.t = p.legion; sSpread.t = p.legionSpread;
         sRev.t = p.reverseMix; sDelMix.t = p.delayMix; sDelTime.t = p.delayTime; sDelFb.t = p.delayFeedback;
-        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel + (clampf (p.hellSpawnDemon, 0, 1) - p.layerLevel) * hellEng; sLofi.t = p.lofi; sNoise.t = p.lofiNoise; sSpirits.t = p.spirits;
+        sVerbMix.t = p.reverbMix; sLayer.t = p.layerLevel; sTwin.t = clampf (p.hellSpawnDemon, 0, 1); sLofi.t = p.lofi; sNoise.t = p.lofiNoise; sSpirits.t = p.spirits;
+        sDemon.t = p.demonMix; sLegMix.t = p.legionMix; sTon.t = p.tonguesMix; sBan.t = p.bansheeMix; sSwa.t = p.swarmMix;
 
         // ---- HELL SPAWN per block: lookahead mode, swell shape, darker tails
         float hellRingAmt = 0.0f, hellGlue = 0.0f;
@@ -557,7 +583,13 @@ public:
             const float dL = dryL.read (lat + 1.0f), dR = dryR.read (lat + 1.0f); // lat includes HELL SPAWN's lookahead
 
             // ---------------- spectral voice (mono)
-            core.level[1] = sLayer.next();
+            {
+                const float h = hellEng, c = cEng, ly = sLayer.next() * (1.0f - h), tw = sTwin.next() * h;
+                core.level[0] = (1.0f - h) * (1.0f - c); core.level[1] = h * (1.0f - c);
+                core.level[2] = (1.0f - h) * c;          core.level[3] = h * c;
+                core.level[4] = ly * (1.0f - c);         core.level[5] = ly * c;
+                core.level[6] = tw * (1.0f - c);         core.level[7] = tw * c;
+            }
             const float monoIn = 0.5f * (xL + xR);
             float w = core.process (monoIn);
             // loudness match: core output follows the (latency-aligned) input level
@@ -574,6 +606,8 @@ public:
             }
             const float wCore = w; // the two transformed voices, before growl/rasp/ring/distortion (HELL SPAWN's air)
 
+            // ---------------- DEMON: growl, rasp and spirits, blended in by its fader
+            const float demon = sDemon.next(), wPlain = w;
             // ---------------- growl: sub-octave dividers
             const float g = sGrowl.next();
             {
@@ -614,10 +648,12 @@ public:
                 }
             }
 
+            w = wPlain + (w - wPlain) * demon;
+
             // ---------------- spirits: whispering, muttering ghosts rising out of the demon voice (added after Legion)
             float spL = 0.0f, spR = 0.0f;
             {
-                const float sp = sSpirits.next();
+                const float sp = sSpirits.next() * demon;
                 spirits.process (w, sp, spL, spR);
                 w *= 1.0f - 0.3f * sp; // the voice steps back a little into the swarm
             }
@@ -665,15 +701,34 @@ public:
             // ---------------- legion (chanting choir: detuned crowd, a low choir an octave down, a fifth on top) -> stereo
             float sL = w, sR = w;
             {
-                const float leg = sLeg.next(), spread = sSpread.next();
+                const float lm = sLegMix.next(), legKnob = sLeg.next(), leg = lm > 1e-4f ? legKnob : 0.0f, spread = sSpread.next();
                 float cL = 0, cR = 0;
                 if (legion.process (w, leg, spread, cL, cR))
                 {
                     // equal-power: the more voices, the more the original melts into the crowd (never fully gone)
                     const float a = leg * 1.25f, lg = std::sin (a), keep = std::cos (a);
-                    sL = w * keep + cL * lg;
-                    sR = w * keep + cR * lg;
+                    sL = w + (w * keep + cL * lg - w) * lm;
+                    sR = w + (w * keep + cR * lg - w) * lm;
                 }
+            }
+
+            // ---------------- TONGUES and SWARM take the voice over as they come up (equal power, and they share the space
+            // when both are up); BANSHEE rises on top of whatever is there
+            {
+                const float tm = clampf (sTon.next(), 0, 1), sm = clampf (sSwa.next(), 0, 1), bm = clampf (sBan.next(), 0, 1);
+                float tL, tR, zL, zR, bL, bR;
+                tongues.process (w, tm, clampf (p.tonguesScramble, 0, 1), clampf (p.tonguesReverse, 0, 1), p.tonguesSpeed, tL, tR);
+                swarm.process (w, sm, clampf (p.swarmDensity, 0, 1), clampf (p.swarmBuzz, 0, 1), clampf (p.swarmScatter, 0, 1), zL, zR);
+                banshee.process (w, bm, clampf (p.bansheeWail, 0, 1), clampf (p.bansheeShriek, 0, 1), clampf (p.bansheeTremble, 0, 1), bL, bR);
+                if (tm + sm > 1e-4f)
+                {
+                    const float ta = tm * 0.5f * kPi, sa = sm * 0.5f * kPi;
+                    const float keep = std::cos (ta) * std::cos (sa), tg = std::sin (ta) * std::cos (0.5f * sa), zg = std::sin (sa) * std::cos (0.5f * ta);
+                    sL = sL * keep + tL * tg + zL * zg;
+                    sR = sR * keep + tR * tg + zR * zg;
+                }
+                sL = sL * (1.0f - 0.3f * bm) + bL * bm;
+                sR = sR * (1.0f - 0.3f * bm) + bR * bm;
             }
 
             sL += spL; sR += spR; // DEMON > SPIRITS
@@ -843,7 +898,7 @@ public:
     }
 
 private:
-    // SOUND lane: a step can hand the voice to one sound (or none). Demon, Legion and Hell Spawn are read where they
+    // SOUND lane: a step can hand the voice to one sound (or none). Demon, Legion, Hell Spawn, Tongues, Banshee and Swarm are read where they
     // sit in the chain (after the spectral core); Castrato and War Zone at the output. A sound that isn't dialled in
     // gets a ready-made amount, so picking it on a step always does something.
     void applyStepSound (Params& q) const
@@ -851,16 +906,19 @@ private:
         const int a = fx.soundAt (0, core.getLatency()), b = fx.soundAt (0, getLatency());
         if (a != kSoundAsSet)
         {
-            if (a == kSoundDemon) { if (q.growl + q.rasp + q.spirits < 1e-3f) { q.growl = 0.45f; q.rasp = 0.35f; q.spirits = 0.6f; } }
-            else q.growl = q.rasp = q.spirits = 0.0f;
-            if (a == kSoundLegion) { if (q.legion < 1e-3f) q.legion = 0.8f; }
-            else q.legion = 0.0f;
+            auto pick = [a] (int sound, float& mix) { mix = a == sound ? (mix < 1e-3f ? 1.0f : mix) : 0.0f; };
+            pick (kSoundDemon, q.demonMix); pick (kSoundLegion, q.legionMix); pick (kSoundHellSpawn, q.hellSpawnMix);
+            pick (kSoundTongues, q.tonguesMix); pick (kSoundBanshee, q.bansheeMix); pick (kSoundSwarm, q.swarmMix);
+            if (q.growl + q.rasp + q.spirits < 1e-3f) { q.growl = 0.45f; q.rasp = 0.35f; q.spirits = 0.6f; }
+            if (q.legion < 1e-3f) q.legion = 0.8f;
             q.hellSpawnOn = a == kSoundHellSpawn ? 1.0f : 0.0f;
         }
         if (b != kSoundAsSet)
         {
             q.castratoOn = b == kSoundCastrato ? 1.0f : 0.0f;
             q.warZoneOn = b == kSoundWarZone ? 1.0f : 0.0f;
+            if (q.castratoMix < 1e-3f) q.castratoMix = 1.0f;
+            if (q.warZoneMix < 1e-3f) q.warZoneMix = 1.0f;
         }
     }
 
@@ -923,11 +981,12 @@ private:
     WarZoneStage warzone;
     float agcIn = 0, agcOut = 0, agcGain = 1, agcCoef = 0.0005f;
     DelayLine dryL, dryR;
-    Smooth sSpirits, sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer;
+    Smooth sSpirits, sLofi, sNoise, sIn, sOut, sMix, sGrowl, sRasp, sRing, sDrive, sCut, sRes, sWob, sLeg, sSpread, sRev, sDelMix, sDelTime, sDelFb, sVerbMix, sLayer, sTwin;
+    Smooth sDemon, sLegMix, sTon, sBan, sSwa; // BLEND faders
     Rng rng { 0xDEADBEEFu };
     // HELL SPAWN
     HellSpawn hell; DelayLine laL, laR; int lookahead = 0; Smooth sAir, sSwell; float darkDamp = -1.0f, hellEng = 0.0f, hellRingPh = 0.0f; OnePole verbDarkLP;
-    bool hellLookaheadWanted() const { return params.hellSpawnOn > 0.5f && params.hellSpawnSwell == 0; }
+    bool hellLookaheadWanted() const { return params.hellAmount() > 1e-3f && params.hellSpawnSwell == 0; }
     int maxLookahead() const { return std::max (HellSpawn::lookaheadSamples (sr), ConvReverb::reverseLookSamples (sr)); }
     int wantedLookahead() const
     {
@@ -952,6 +1011,7 @@ private:
     DelayLine wobDelay; Drift wobDrift, wobDrift2;
     // legion
     LegionChoir legion;
+    Tongues tongues; Banshee banshee; Swarm swarm;
     // reverse
     DelayLine revBufL, revBufR; float revPhase = 0, lastRevL = 0, lastRevR = 0;
     // delay

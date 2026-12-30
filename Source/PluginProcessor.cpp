@@ -11,13 +11,13 @@ static juce::String seqCutText (float v)
 }
 static float seqCutFromHz (float hz) { return juce::jlimit (0.0f, 1.0f, std::log (juce::jmax (1.0f, hz) / 120.0f) / std::log (150.0f)); }
 
-juce::StringArray PossessedProcessor::seqSoundNames() { return { "As Set", "Demon", "Legion", "Castrato", "Hell Spawn", "War Zone", "Clean" }; }
+juce::StringArray PossessedProcessor::seqSoundNames() { return { "As Set", "Demon", "Legion", "Castrato", "Hell Spawn", "War Zone", "Clean", "Tongues", "Banshee", "Swarm" }; }
 
 APVTS::ParameterLayout PossessedProcessor::createLayout()
 {
     using namespace juce;
     std::vector<std::unique_ptr<RangedAudioParameter>> ps;
-    auto add = [&] (const char* id, const char* name, float lo, float hi, float def, float skewCentre = -1.0f, const char* suffix = "", float interval = 0.0f)
+    auto add = [&] (const char* id, const char* name, float lo, float hi, float def, float skewCentre = -1.0f, const char* suffix = "", float interval = 0.0f, int sinceHint = 1)
     {
         NormalisableRange<float> r (lo, hi, interval);
         if (skewCentre > 0) r.setSkewForCentre (skewCentre);
@@ -32,6 +32,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
             if (sfx == "pan") return std::abs (v) < 0.005f ? String ("C") : (v < 0 ? "L " : "R ") + String (roundToInt (std::abs (v) * 100.0f));
             if (sfx == "cut") return v > 0.995f ? String ("Open") : seqCutText (v);
             if (sfx == "x") return String (roundToInt (v)) + "x";
+            if (sfx == "/s") return String (v, 1) + " /s";
             return String (roundToInt (v * 100.0f)) + "%";
         };
         auto fromText = [sfx] (const String& t)
@@ -40,11 +41,11 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
             if (sfx == "Hz" && t.containsIgnoreCase ("k")) return v * 1000.0f;
             if (sfx == "pan") return t.trim().startsWithIgnoreCase ("L") ? -std::abs (v) / 100.0f : std::abs (v) / 100.0f;
             if (sfx == "cut") return t.containsIgnoreCase ("open") ? 1.0f : seqCutFromHz (t.containsIgnoreCase ("k") ? v * 1000.0f : v);
-            if (sfx == "x") return v;
+            if (sfx == "x" || sfx == "/s") return v;
             if (sfx.isEmpty()) return v / 100.0f;
             return v;
         };
-        ps.push_back (std::make_unique<AudioParameterFloat> (ParameterID { id, 1 }, name, r, def,
+        ps.push_back (std::make_unique<AudioParameterFloat> (ParameterID { id, sinceHint }, name, r, def,
                                                              AudioParameterFloatAttributes().withLabel (suffix)
                                                                  .withStringFromValueFunction (toText)
                                                                  .withValueFromStringFunction (fromText)));
@@ -61,9 +62,10 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("layerPitch", "Layer Pitch", -24, 24, -12, -1, "st", 0.1f);
     add ("layerFormant", "Layer Formant", -12, 12, 0, -1, "st", 0.1f);
     add ("layerLevel", "Layer Level", 0, 1, 0);
-    add ("growl", "Growl", 0, 1, 0);
-    add ("rasp", "Rasp", 0, 1, 0);
-    add ("spirits", "Spirits", 0, 1, 0);
+    // (since 2.0 Demon and Legion have a BLEND fader, so their knobs start at a useful setting)
+    add ("growl", "Growl", 0, 1, 0.45f);
+    add ("rasp", "Rasp", 0, 1, 0.35f);
+    add ("spirits", "Spirits", 0, 1, 0.3f);
     add ("ringMix", "Ring Mix", 0, 1, 0);
     add ("ringFreq", "Ring Freq", 5, 2000, 80, 150, "Hz");
     choice ("distType", "Distortion Type", { "Tube", "Fuzz", "Bitcrush", "Radio", "Saturate" }, 0);
@@ -72,7 +74,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("cutoff", "Cutoff", 60, 18000, 2000, 1500, "Hz");
     add ("resonance", "Resonance", 0, 1, 0.2f);
     add ("wobble", "Wobble", 0, 1, 0);
-    add ("legion", "Legion", 0, 1, 0);
+    add ("legion", "Legion", 0, 1, 0.7f);
     add ("legionSpread", "Legion Spread", 0, 1, 0.5f);
     add ("reverseMix", "Reverse Mix", 0, 1, 0);
     add ("reverseLength", "Reverse Length", 0.1f, 1.5f, 0.5f, -1, "s");
@@ -106,7 +108,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("outputDb", "Output", -36, 12, 0, -1, "dB");
 
     // ---- CASTRATO: old gramophone record + ethereal pitch-up (added in 1.6.0, kept last so existing automation is untouched)
-    toggle ("castratoOn", "Castrato On", false);
+    toggle ("castratoOn", "Castrato On", true);   // the BLEND fader decides what you hear; this stays for songs that automate it
     add ("castratoShift", "Castrato Shift", -12, 24, 7, -1, "st", 0.1f);
     add ("castratoHalo", "Castrato Halo", 0, 1, 0.5f);
     add ("castratoHorn", "Castrato Horn", 0, 1, 0.7f);
@@ -115,7 +117,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     add ("castratoWow", "Castrato Wow", 0, 1, 0.3f);
 
     // ---- HELL SPAWN (added in 1.7.0, appended last so existing automation and saved sessions are untouched)
-    toggle ("hellSpawnOn", "Hell Spawn On", false);
+    toggle ("hellSpawnOn", "Hell Spawn On", true);   // the BLEND fader decides what you hear; this stays for songs that automate it
     add ("hellSpawnChild", "Hell Spawn Child", 0, 12, 5, -1, "st", 0.1f);
     add ("hellSpawnDemon", "Hell Spawn Demon", 0, 1, 0.55f);
     add ("hellSpawnAir", "Hell Spawn Air", 0, 1, 0.45f);
@@ -124,7 +126,7 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
     choice ("hellSpawnSwell", "Hell Spawn Swell", { "Lookahead", "Live" }, 0);
 
     // ---- WAR ZONE: battlefield field radio (added in 1.7.0, kept last so existing automation is untouched)
-    toggle ("warZoneOn", "War Zone On", false);
+    toggle ("warZoneOn", "War Zone On", true);   // the BLEND fader decides what you hear; this stays for songs that automate it
     add ("warZoneSquelch", "War Zone Squelch", 0, 1, 0.5f);
     add ("warZoneCrunch", "War Zone Crunch", 0, 1, 0.55f);
     add ("warZoneStatic", "War Zone Static", 0, 1, 0.4f);
@@ -149,6 +151,27 @@ APVTS::ParameterLayout PossessedProcessor::createLayout()
         add (("seqRatchet" + String (i)).toRawUTF8(), ("Seq Ratchet " + n).toRawUTF8(), 1, 4, 1, -1, "x", 1.0f);
         toggle (("seqRev" + String (i)).toRawUTF8(), ("Seq Reverse " + n).toRawUTF8(), false);
     }
+
+    // ---- BLEND faders and three new sounds (added in 2.0, appended last; the version hint keeps the parameter order that
+    // Logic and GarageBand remember for the older ones)
+    auto add2 = [&] (const char* id, const char* name, float lo, float hi, float def, const char* suffix = "") { add (id, name, lo, hi, def, -1, suffix, 0, 2); };
+    add2 ("demonMix", "Demon Blend", 0, 1, 0);
+    add2 ("legionMix", "Legion Blend", 0, 1, 0);
+    add2 ("castratoMix", "Castrato Blend", 0, 1, 0);
+    add2 ("hellSpawnMix", "Hell Spawn Blend", 0, 1, 0);
+    add2 ("warZoneMix", "War Zone Blend", 0, 1, 0);
+    add2 ("tonguesMix", "Tongues Blend", 0, 1, 0);
+    add2 ("tonguesScramble", "Tongues Scramble", 0, 1, 0.6f);
+    add2 ("tonguesReverse", "Tongues Reverse", 0, 1, 0.4f);
+    add2 ("tonguesSpeed", "Tongues Speed", 3, 16, 7, "/s");
+    add2 ("bansheeMix", "Banshee Blend", 0, 1, 0);
+    add2 ("bansheeWail", "Banshee Wail", 0, 1, 0.65f);
+    add2 ("bansheeShriek", "Banshee Shriek", 0, 1, 0.45f);
+    add2 ("bansheeTremble", "Banshee Tremble", 0, 1, 0.3f);
+    add2 ("swarmMix", "Swarm Blend", 0, 1, 0);
+    add2 ("swarmDensity", "Swarm Density", 0, 1, 0.7f);
+    add2 ("swarmBuzz", "Swarm Buzz", 0, 1, 0.5f);
+    add2 ("swarmScatter", "Swarm Scatter", 0, 1, 0.4f);
     return { ps.begin(), ps.end() };
 }
 
@@ -292,8 +315,10 @@ void PossessedProcessor::setParamFromPreset (juce::RangedAudioParameter& rp, flo
     rp.endChangeGesture();
 }
 
-void PossessedProcessor::applyPresetValues (const std::map<juce::String, float>& values, bool includeFx)
+void PossessedProcessor::applyPresetValues (const std::map<juce::String, float>& presetValues, bool includeFx)
 {
+    auto values = presetValues;
+    poss::addBlendToOldSettings (values); // presets from before 2.0: a sound that was on goes to 100%
     for (auto* p : getParameters())
         if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
         {
@@ -413,7 +438,27 @@ void PossessedProcessor::getStateInformation (juce::MemoryBlock& destData)
     auto state = apvts.copyState();
     state.setProperty ("program", currentProgram, nullptr);
     state.setProperty ("presetName", currentPresetName, nullptr);
+    state.setProperty ("editorWidth", editorWidth.load(), nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, destData);
+}
+
+// Songs saved before 2.0 have no BLEND faders: set them so the song sounds as it did (see addBlendToOldSettings)
+void PossessedProcessor::upgradeOldState (juce::ValueTree& state)
+{
+    std::map<juce::String, float> before;
+    for (const auto& c : state)
+        if (c.hasProperty ("id")) before[c.getProperty ("id").toString()] = (float) c.getProperty ("value");
+    auto after = before;
+    poss::addBlendToOldSettings (after);
+    if (after == before) return;
+    for (int i = state.getNumChildren(); --i >= 0;)
+        if (after.find (state.getChild (i).getProperty ("id").toString()) == after.end()) state.removeChild (i, nullptr); // back to its default
+    for (auto& [id, v] : after)
+    {
+        auto c = state.getChildWithProperty ("id", id);
+        if (! c.isValid()) { c = juce::ValueTree ("PARAM"); c.setProperty ("id", id, nullptr); state.appendChild (c, nullptr); }
+        c.setProperty ("value", v, nullptr);
+    }
 }
 
 void PossessedProcessor::setStateInformation (const void* data, int sizeInBytes)
@@ -424,6 +469,8 @@ void PossessedProcessor::setStateInformation (const void* data, int sizeInBytes)
             auto vt = juce::ValueTree::fromXml (*xml);
             currentProgram = vt.getProperty ("program", 0);
             currentPresetName = vt.getProperty ("presetName", getProgramName (currentProgram)).toString();
+            editorWidth.store ((int) vt.getProperty ("editorWidth", 0));
+            upgradeOldState (vt);
             apvts.replaceState (vt);
             ++presetVersion;
         }

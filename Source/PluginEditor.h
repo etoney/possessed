@@ -7,35 +7,74 @@ class PossessedLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     PossessedLookAndFeel();
-    void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos,
-                           float startAngle, float endAngle, juce::Slider&) override;
+    // sliders: the ring is drawn in rotarySliderFillColourId. The property "side" puts the value to the right of the
+    // dial instead of under it.
+    void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float startAngle, float endAngle, juce::Slider&) override;
+    juce::Slider::SliderLayout getSliderLayout (juce::Slider&) override;
+    juce::Label* createSliderTextBox (juce::Slider&) override;
     void drawComboBox (juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh, juce::ComboBox&) override;
+    void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
     juce::Font getComboBoxFont (juce::ComboBox&) override;
+    juce::Font getPopupMenuFont() override;
     juce::Font getTextButtonFont (juce::TextButton&, int h) override;
     juce::Font getLabelFont (juce::Label& l) override { return l.getFont(); }
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool hi, bool down) override;
-    juce::Image rustDisc;
 };
 
-// A pair of burning demon eyes that watch, blink and flare with the signal.
-class DemonEyes : public juce::Component
-{
-public:
-    void update (float level, float dt);
-    void paint (juce::Graphics&) override;
-private:
-    void drawEye (juce::Graphics&, juce::Point<float> c, float w, float h, float tilt, bool mirror);
-    float glow = 0.3f, openness = 1.0f, blinkTimer = 3.0f, blinkPhase = -1.0f;
-    float lookX = 0, lookTargetX = 0, lookY = 0, lookTargetY = 0, lookTimer = 1.0f, dilate = 0.0f, time = 0, fire = 0;
-    juce::Random rnd;
-};
-
-// Glowing power switch (ON/OFF) for FX rack sections, also used for small option toggles like TAILS
+// A small pill switch. "ON" reads ON / OFF; any other label just lights up.
 class PowerButton : public juce::ToggleButton
 {
 public:
     explicit PowerButton (const juce::String& label = "ON") : juce::ToggleButton (label) {}
     void paintButton (juce::Graphics&, bool highlighted, bool down) override;
+};
+
+// "STEPS 16": a value you drag, in the sequencer's title row. Double-click resets it.
+class StatSlider : public juce::Slider
+{
+public:
+    explicit StatSlider (const juce::String& n);
+    void paint (juce::Graphics&) override;
+    int idealWidth() const;
+private:
+    juce::String label;
+};
+
+// One sound in the blend: its name (click to edit it), its fader and how much of it is in the mix
+class SoundStrip : public juce::Component
+{
+public:
+    SoundStrip (const juce::String& title, juce::Colour);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    void mouseDown (const juce::MouseEvent&) override { if (onSelect) onSelect(); }
+    std::function<void()> onSelect;
+    juce::Slider fader { juce::Slider::LinearVertical, juce::Slider::NoTextBox };
+    juce::String title; juce::Colour colour;
+    bool selected = false, bypassed = false, lamp = false, hasLamp = false;
+private:
+    struct FaderLook : public juce::LookAndFeel_V4
+    {
+        void drawLinearSlider (juce::Graphics&, int, int, int, int, float, float, float, juce::Slider::SliderStyle, juce::Slider&) override;
+        int getSliderThumbRadius (juce::Slider&) override { return 9; }
+    } look;
+};
+
+// The Castle Danger crest with one arc per sound around it, each filling up with its fader. Click an arc to edit that sound.
+class BlendRing : public juce::Component, public juce::SettableTooltipClient
+{
+public:
+    BlendRing();
+    void paint (juce::Graphics&) override;
+    void mouseDown (const juce::MouseEvent&) override;
+    void mouseMove (const juce::MouseEvent&) override;
+    void setLevel (float);   // output level: the crest glows with your voice
+    struct Arc { juce::Colour colour; float amount = 0; };
+    std::vector<Arc> arcs; int selected = 0;
+    std::function<void (int)> onSelect;
+private:
+    int arcAt (juce::Point<float>) const;
+    juce::Image crest; float glow = 0, shownGlow = -1;
 };
 
 // The STEP SEQUENCER's lane editor: a row of lane tabs (GATE, PAN, FILTER, PITCH, SOUND, CHANCE, RATCHET, REVERSE)
@@ -78,12 +117,11 @@ private:
     bool running = false, dragging = false;
     float dragValue = 0.0f;   // toggle lanes and SOUND: the value a drag paints
     juce::int64 lastHash = 0;
-    juce::Rectangle<int> tabArea, clearArea, grid, labelCol, footer;
+    juce::Rectangle<int> clearArea, readout, grid, labelCol, numbers;
     std::array<juce::Rectangle<int>, NumLanes> tabs;
     juce::Point<float> lastMouse;
 };
 
-// In-window modal dialog (message, confirm, or text entry), drawn over the editor
 // The preset menu. Picking the preset that's already showing loads it again (a plain ComboBox ignores that), so you can
 // always get back to a preset's own settings after tweaking, or reload a preset file you just edited.
 class PresetMenu : public juce::ComboBox
@@ -93,6 +131,7 @@ public:
     void showPopup() override;
 };
 
+// In-window modal dialog (message, confirm, or text entry), drawn over the editor
 class PresetDialog : public juce::Component
 {
 public:
@@ -114,48 +153,55 @@ private:
     juce::Rectangle<int> panel;
 };
 
-class PossessedEditor : public juce::AudioProcessorEditor, private juce::Timer
+// Everything in the window, laid out at 1240 x 960; PossessedEditor scales it to the window's size
+class PossessedPanel : public juce::Component, private juce::Timer
 {
 public:
-    explicit PossessedEditor (PossessedProcessor&);
-    ~PossessedEditor() override;
+    static constexpr int kW = 1240, kH = 960;
+    explicit PossessedPanel (PossessedProcessor&);
+    ~PossessedPanel() override;
     void paint (juce::Graphics&) override;
-    void paintOverChildren (juce::Graphics&) override;
     void resized() override;
+    void selectSound (int index);
+    void tick() { timerCallback(); }   // headless snapshot tests
 
 private:
+    using Attach = juce::AudioProcessorValueTreeState;
     struct Knob
     {
         juce::Slider slider { juce::Slider::RotaryHorizontalVerticalDrag, juce::Slider::TextBoxBelow };
         juce::Label label;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> att;
-        bool big = false;
+        std::unique_ptr<Attach::SliderAttachment> att;
     };
-    struct Section { juce::String title; std::vector<Knob*> knobs; juce::Rectangle<int> bounds; juce::ComboBox* combo = nullptr; };
+    struct Menu { juce::ComboBox box; std::unique_ptr<Attach::ComboBoxAttachment> att; };
+    struct Card { juce::String title; juce::Colour colour; std::vector<Knob*> knobs; juce::Component* right = nullptr; juce::Component* extra = nullptr; juce::Rectangle<int> bounds; };
+    struct Sound
+    {
+        juce::String title, blurb, onParam; juce::Colour colour;
+        std::unique_ptr<SoundStrip> strip; std::unique_ptr<Attach::SliderAttachment> att;
+        std::vector<Knob*> knobs; juce::ComboBox* menu = nullptr; juce::String menuLabel;
+    };
 
-    Knob* makeKnob (const juce::String& id, const juce::String& text, bool big = false);
-    void layoutSection (Section&, juce::Rectangle<int>);
+    Knob* makeKnob (const juce::String& id, const juce::String& text, juce::Colour);
+    void makeMenu (Menu&, const juce::String& id, const juce::StringArray& items, const juce::String& tip, bool flat);
+    void addSound (const juce::String& title, const juce::String& mixId, const juce::String& onId, juce::Colour, const juce::String& blurb, std::vector<Knob*>);
+    void placeKnob (Knob&, juce::Rectangle<int> cell, int dial);
     void timerCallback() override;
-    void buildBackground();
+    static juce::String knobTip (const juce::String& id);
 
     PossessedProcessor& proc;
     PossessedLookAndFeel lnf;
     std::vector<std::unique_ptr<Knob>> knobs;
-    std::vector<Section> sections;
+    std::vector<Sound> sounds; int selected = 0;
+    std::vector<Card> cards;
+    BlendRing ring;
 
     PresetMenu presetBox;
-    juce::ComboBox distTypeBox, filterTypeBox, delayTypeBox, reverbTypeBox;
-    PowerButton reverbReverseButton { "REVERSE" };
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> reverbTypeAtt;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> reverbReverseAtt;
-    juce::TooltipWindow tooltipWindow { this, 500 };   // hover any control for a one-line explanation
-    static juce::String knobTip (const juce::String& id);
     juce::TextButton prevButton { "<" }, nextButton { ">" }, saveButton { "SAVE" }, openButton { "OPEN" }, deleteButton { "DELETE" };
     juce::Array<juce::File> userFiles;
     int lastPresetVersion = -1;
     std::unique_ptr<PresetDialog> dialog;
     static constexpr int kUserIdBase = 1001;
-
     void refreshPresetBox();
     void stepPreset (int delta);
     void promptSave();
@@ -164,57 +210,34 @@ private:
     void showDialog (const juce::String& title, const juce::String& message, bool withTextField, const juce::String& initialText,
                      juce::StringArray buttons, std::function<void (int, const juce::String&)> onResult);
     void showMessage (const juce::String& title, const juce::String& text);
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> distTypeAtt, filterTypeAtt, delayTypeAtt;
-    DemonEyes eyes;
-    juce::Image background, logoImage;
-    juce::Rectangle<int> eyesWell, logoArea, badgeArea, crestArea, presetArea, stripeArea;
-    // "UPDATE" lamp on the Castle Danger plate, shown when the site lists a newer version
-    cdupdate::Badge updateBadge { "possessed", JucePlugin_VersionString, "https://castledangermusic.com/project/possessed/#download" };
-    juce::Rectangle<int> meterArea;
 
-    // ---- FX rack
-    struct FxSection { juce::String title, onParam; juce::Rectangle<int> bounds; PowerButton power; std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> att; bool wasOn = false; };
-    std::array<FxSection, 2> fxSections;   // STEP SEQUENCER, REPEAT
+    Menu distMenu, filterMenu, delayMenu, reverbMenu, swellMenu, pttMenu, rateMenu, lengthMenu;
+    PowerButton reverseButton { "REVERSE" }, tailsButton { "TAILS" }, seqButton, repeatButton;
+    std::unique_ptr<Attach::ButtonAttachment> reverseAtt, tailsAtt, seqAtt, repeatAtt;
+    StatSlider steps { "STEPS" }, depth { "DEPTH" }, smooth { "SMOOTH" }, swing { "SWING" };
+    std::vector<std::unique_ptr<Attach::SliderAttachment>> statAtts;
     StepLaneEditor laneEditor { proc.apvts };
-    PowerButton tailsButton { "TAILS" };
-    // HELL SPAWN swell mode menu (Lookahead / Live); its ON switch lives on its sound plate
-    juce::ComboBox hellSpawnSwellBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> hellSpawnSwellAtt;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> tailsAtt;
-    juce::ComboBox stutterRateBox, repeatLengthBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> stutterRateAtt, repeatLengthAtt;
-    std::array<std::vector<Knob*>, 2> fxKnobs;
-    juce::Rectangle<int> stepArea;
+    Knob* dropKnob = nullptr; std::vector<Knob*> outKnobs;
 
-    // ---- SOUNDS: the voice characters, one plate each. A plate with an ON switch (Castrato, Hell Spawn,
-    // War Zone) is engaged by it; the knob-only sounds (Demon, Legion) count as engaged when a knob is up.
-    struct SoundPlate
-    {
-        juce::String title, onParam;
-        std::vector<Knob*> knobs, engageKnobs;
-        juce::ComboBox* combo = nullptr;
-        std::unique_ptr<PowerButton> power;
-        std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> att;
-        juce::Rectangle<int> bounds, badge;
-        bool wasOn = false;
-        bool engaged() const;
-    };
-    std::vector<std::unique_ptr<SoundPlate>> soundPlates;
-    SoundPlate* addSound (const juce::String& title, const juce::String& onParam, std::vector<Knob*> ks, std::vector<Knob*> engageKs = {});
-    void layoutSound (SoundPlate&, juce::Rectangle<int>);
-    void drawCastratoBadge (juce::Graphics&, juce::Rectangle<float>, float scale);
+    // "UPDATE" tag in the header, shown when the site lists a newer version
+    cdupdate::Badge updateBadge { "possessed", JucePlugin_VersionString, "https://castledangermusic.com/project/possessed/#download" };
+    juce::TooltipWindow tooltipWindow { this, 500 };   // hover any control for a one-line explanation
 
-    // the three stencilled section bands: SOUNDS, EFFECTS, SEQUENCER
-    std::array<juce::Rectangle<int>, 3> bandAreas;
+    juce::Rectangle<int> ringArea, soundsArea, editArea, fxArea, seqArea, repeatArea, outArea, presetArea, meterArea;
+    float inMeter = 0.0f, outMeter = 0.0f; bool txShown = false;
 
-    // WAR ZONE extras: its push-to-talk menu and the TX lamp in its title bar (lit while the radio transmits)
-    juce::ComboBox warZonePttBox;
-    std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> warZonePttAtt;
-    juce::Rectangle<int> warZoneLamp;
-    bool warZoneTxShown = false;
-    void layoutFxRack (juce::Rectangle<int> row);
-    void placeKnobs (const std::vector<Knob*>& ks, juce::Rectangle<int> area);
-    float flicker = 0.0f, inMeter = 0.0f, outMeter = 0.0f;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PossessedPanel)
+};
 
+class PossessedEditor : public juce::AudioProcessorEditor
+{
+public:
+    explicit PossessedEditor (PossessedProcessor&);
+    void paint (juce::Graphics&) override;
+    void resized() override;
+    PossessedPanel panel;
+private:
+    PossessedProcessor& proc;
+    bool ready = false;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PossessedEditor)
 };

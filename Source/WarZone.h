@@ -22,6 +22,7 @@
 struct WarZoneParams
 {
     bool on = false;
+    float mix = 1.0f;      // BLEND: how much of the voice goes over the radio
     float squelch = 0.5f;  // squelch gate threshold: higher = chops harder between words (and keys the radio later)
     float crunch = 0.55f;  // compression + overdrive + hard clipping of the transceiver
     float statik = 0.4f;   // carrier static under the voice (swells with the voice)
@@ -43,7 +44,7 @@ public:
         look = std::min (lat - 1, (int) (sr * 0.028)); // the PTT click leads the first word by ~28 ms
         for (auto* s : { &sSquelch, &sCrunch, &sStatic, &sCombat, &sDrop }) s->setup (sr, 40.0f);
         engCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.05));
-        eng = p.on ? 1.0f : 0.0f;
+        eng = p.on ? p.mix : 0.0f;
         snap();
 
         envAtt = 1.0f - std::exp (-1.0f / (float) (sr * 0.001));
@@ -123,7 +124,7 @@ public:
         keyEnvIn += (a - keyEnvIn) * (a > keyEnvIn ? envAtt : envRel);
         envHist.push (keyEnvIn);
 
-        eng += ((p.on ? 1.0f : 0.0f) - eng) * engCoef;
+        eng += ((p.on ? p.mix : 0.0f) - eng) * engCoef;
         if (! p.on && eng < 1e-5f && tailPos >= tailLen) { eng = 0.0f; keyed = false; carrier = 0.0f; return; }
 
         const float sq = sSquelch.next(), cr = sCrunch.next(), st = sStatic.next();

@@ -30,7 +30,8 @@ struct StereoRing
 };
 
 // SOUND lane values (0 = the sounds as they're set on the SOUNDS plates)
-enum StepSound { kSoundAsSet = 0, kSoundDemon, kSoundLegion, kSoundCastrato, kSoundHellSpawn, kSoundWarZone, kSoundClean, kNumStepSounds };
+enum StepSound { kSoundAsSet = 0, kSoundDemon, kSoundLegion, kSoundCastrato, kSoundHellSpawn, kSoundWarZone, kSoundClean,
+                 kSoundTongues, kSoundBanshee, kSoundSwarm, kNumStepSounds };
 
 struct FxParams
 {

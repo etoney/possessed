@@ -48,12 +48,14 @@ public:
     std::atomic<int> presetVersion { 0 }; // bumped whenever a preset is loaded or saved
     std::atomic<int> currentStep { -1 };  // stutter playhead, for the UI
     std::atomic<bool> warZoneTx { false }; // WAR ZONE radio is keyed (transmitting), for the TX lamp
+    std::atomic<int> editorWidth { 0 };     // the window size you left it at (0 = not set yet), saved with the song
     static bool isFxParam (const juce::String& id);
     static juce::StringArray seqSoundNames(); // SOUND lane choices (index = poss::StepSound) // FX rack params are kept when loading factory presets
 
 private:
     void pullParams();
     void pullFxParams();
+    static void upgradeOldState (juce::ValueTree&);
     // preset loading: every parameter not in `values` goes back to its default (input gain always kept)
     void applyPresetValues (const std::map<juce::String, float>& values, bool includeFx);
     static void setParamFromPreset (juce::RangedAudioParameter&, float plainValue);

@@ -15,6 +15,7 @@
 struct CastratoParams
 {
     bool on = false;
+    float mix = 1.0f;      // BLEND: how much of the voice is on the record
     float shift = 7.0f;    // semitones added to the voice pitch while engaged (lives in Engine)
     float halo = 0.5f;     // ethereal doubling + octave-up shimmer reverb
     float horn = 0.7f;     // how narrow and honky the gramophone horn is
@@ -33,7 +34,7 @@ public:
         sr = sampleRate;
         for (auto* s : { &sHalo, &sHorn, &sScratch, &sHiss, &sWow }) s->setup (sr, 40.0f);
         envCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.06));
-        env = p.on ? 1.0f : 0.0f;
+        env = p.on ? p.mix : 0.0f; waitAmt = p.on ? 1.0f : 0.0f; waitCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.12)); dryA_.prepare ((int) (sr * 0.02)); dryB_.prepare ((int) (sr * 0.02));
         snap();
 
         dbl.prepare ((int) (sr * 0.05));
@@ -92,11 +93,16 @@ public:
 
     inline void process (float& a, float& b)
     {
-        env += ((p.on ? 1.0f : 0.0f) - env) * envCoef;
+        env += ((p.on ? p.mix : 0.0f) - env) * envCoef;
         const float halo = sHalo.next(), horn = sHorn.next(), scr = sScratch.next(), hs = sHiss.next(), wow = sWow.next();
+        dryA_.push (a); dryB_.push (b);   // always fed, so switching on never plays a stale moment
         if (env < 1e-4f && haloActive <= 0) return;
 
-        const float dryA = a, dryB = b;
+        // the record plays ~6.5 ms late (the turntable's wow needs room to move); at a partial blend the voice beside it
+        // waits for it, so the two don't comb-filter each other
+        waitAmt += ((p.on ? 1.0f : 0.0f) - waitAmt) * waitCoef;   // glides there, so it never hurries audibly
+        const float wait = 1.0f + waitAmt * (0.0065f * (float) sr - 1.0f);
+        const float dryA = env < 0.999f ? dryA_.read (wait) : a, dryB = env < 0.999f ? dryB_.read (wait) : b;
         float recA = a, recB = b;
 
         // ---- doubling: two slowly drifting copies (a few cents apart) give the voice a choir-like glow
@@ -204,10 +210,10 @@ public:
 private:
     double sr = 48000;
     Smooth sHalo, sHorn, sScratch, sHiss, sWow;
-    float env = 0.0f, envCoef = 0.001f;
+    float env = 0.0f, envCoef = 0.001f, waitAmt = 0.0f, waitCoef = 0.001f;
     Rng rng { 0x0CA57A70u };
     // doubling + wow
-    DelayLine dbl, wowL, wowR; std::array<Drift, 2> dblDrift; Drift wowDrift, flutter;
+    DelayLine dryA_, dryB_, dbl, wowL, wowR; std::array<Drift, 2> dblDrift; Drift wowDrift, flutter;
     float rotPhase = 0.0f, rotInc = 0.0f;
     // surface noise
     SVF hissBP; OnePole rumble, clickLP, popLP; float click = 0, pop = 0, tick = 0; bool tickDone = false;

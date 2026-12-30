@@ -1,11 +1,11 @@
-# Possessed: Pure Vocal Destruction
+# Possessed: Vocal Destruction
 
 A Castle Danger Music Company insert effect (VST3 / AU, built with JUCE). It turns a recorded vocal into demons, possessed children, ghosts and worse. Put it on a vocal track, pick a preset, then shape it like a synth.
 
 ## Layout
 The plugin is laid out in three labelled sections, top to bottom. Hover any control for a one-line explanation.
 
-1. **Sounds**: the voice characters (Demon, Legion, Castrato, Hell Spawn, War Zone). Each has its own plate, which glows while that sound is in use.
+1. **Sounds**: the voice characters (Demon, Legion, Castrato, Hell Spawn, War Zone, Tongues, Banshee, Swarm), each with its own 0–100% blend fader. Mix any of them. Click a sound to edit it; the ring around the crest shows the blend.
 2. **Effects**: the building blocks every sound runs through. Shape the voice, dirty it, put it in a room.
 3. **Sequencer**: the 16-step, eight-lane step sequencer, Repeat, and In / Out (levels).
 
@@ -14,9 +14,14 @@ The plugin is laid out in three labelled sections, top to bottom. Hover any cont
 |---|---|
 | **Demon** | **Growl**: zero-crossing sub-octave dividers, one and then two octaves down. **Rasp**: jittered vocal-fry pulses and rough modulation. **Spirits**: a 12-band noise vocoder turns the voice into a whisper that keeps the words, then six muttering spirits (drifting delays 70–860 ms, random swells, panned wide, dark feedback for a lingering tail) scatter it around you |
 | **Legion** | A chanting choir of the damned ("we are many"), voiced on a low Latin demon-chant recording. **Voices** brings in five out-of-tune singers first, then a low choir an octave down, then a voice a fifth above (parallel organum). Each singer is a grain pitch shifter with its own detune, slow pitch and loudness drift, late entry and tone; the low end stays centred while the choir fills the sides. **Spread** sets how out of tune, how ragged and how wide they are. Loudness stays the same as you turn it up. The **Legion** preset pairs it with a ~4.6 s cathedral tail |
-| **Castrato** | Your voice trapped on a scratchy early-1900s Victrola record, pitched up and haunting, with its own **ON** switch. **Shift** raises the voice (−12 to +24 st, formants follow at about a third so it stays an adult voice), **Halo** adds drifting choir doubles and an octave-up shimmer reverb, **Horn** band-limits it like an acoustic gramophone horn (resonance near 800 Hz, steep wall above ~4.5 kHz), **Scratch** adds clicks, pops and a once-per-turn groove tick, **Hiss** adds shellac surface noise, **Wow** adds 78 rpm turntable wow and flutter. Tuned from a signal analysis of Alessandro Moreschi's 1904 *Ave Maria* (see [docs/castrato-analysis.md](docs/castrato-analysis.md)) |
-| **Hell Spawn** | A possessed child in one section, with its own **ON** switch. **Child** lifts the voice's pitch and formant toward a child (0 to +12 st, for an adult singer; 0 for a real child). **Demon** takes over the Layer voice as an octave-down twin with the formant pushed up (an unnatural throat), plus a 45 Hz parallel ring mod and light tape glue. **Air**: the voice above ~2.5 kHz, levelled hard, with breath noise, split into two drifting Haas delays around the head. **Poltergeist**: a reverse-reverb swell into each word (real-time convolution with a time-reversed dark hall, which is what reverse → reverb → reverse does offline). **Dark** rolls the reverb/delay tails off toward ~2.5 kHz. The menu picks **Lookahead** (adds 0.6 s of reported latency so the swell starts before each word, for mixing) or **Live** (no added latency, the swell rises behind each word) |
-| **War Zone** | The voice over a battlefield field radio, with its own **ON** switch. Combat ambience (distant explosions, muffled gunfire, helicopter passes, wind) is mixed under the voice, then 10:1 compression, a 24 dB/oct 450 Hz – 3 kHz band with a +8 dB nasal bell, overdrive and hard clipping, and a squelch gate that chops between words. Keyed by your voice: a push-to-talk click and noise burst land just *before* the first word (it reads ahead into the plugin's latency), carrier static swells under the voice, and a squelch tail ("chhh-k") closes each transmission. **Squelch**, **Crunch**, **Static**, **Combat**, **Dropout** (bad-reception mutes, stutters and garble), **PTT** menu (Click + Tail, Tail Only, Off). Every sound is synthesized in the plugin: no samples |
+| **Castrato** | Your voice trapped on a scratchy early-1900s Victrola record, pitched up and haunting. **Shift** raises the voice (−12 to +24 st, formants follow at about a third so it stays an adult voice), **Halo** adds drifting choir doubles and an octave-up shimmer reverb, **Horn** band-limits it like an acoustic gramophone horn (resonance near 800 Hz, steep wall above ~4.5 kHz), **Scratch** adds clicks, pops and a once-per-turn groove tick, **Hiss** adds shellac surface noise, **Wow** adds 78 rpm turntable wow and flutter. Tuned from a signal analysis of Alessandro Moreschi's 1904 *Ave Maria* (see [docs/castrato-analysis.md](docs/castrato-analysis.md)) |
+| **Hell Spawn** | A possessed child in one section. **Child** lifts the voice's pitch and formant toward a child (0 to +12 st, for an adult singer; 0 for a real child). **Demon** takes over the Layer voice as an octave-down twin with the formant pushed up (an unnatural throat), plus a 45 Hz parallel ring mod and light tape glue. **Air**: the voice above ~2.5 kHz, levelled hard, with breath noise, split into two drifting Haas delays around the head. **Poltergeist**: a reverse-reverb swell into each word (real-time convolution with a time-reversed dark hall, which is what reverse → reverb → reverse does offline). **Dark** rolls the reverb/delay tails off toward ~2.5 kHz. The menu picks **Lookahead** (adds 0.6 s of reported latency so the swell starts before each word, for mixing) or **Live** (no added latency, the swell rises behind each word) |
+| **War Zone** | The voice over a battlefield field radio. Combat ambience (distant explosions, muffled gunfire, helicopter passes, wind) is mixed under the voice, then 10:1 compression, a 24 dB/oct 450 Hz – 3 kHz band with a +8 dB nasal bell, overdrive and hard clipping, and a squelch gate that chops between words. Keyed by your voice: a push-to-talk click and noise burst land just *before* the first word (it reads ahead into the plugin's latency), carrier static swells under the voice, and a squelch tail ("chhh-k") closes each transmission. **Squelch**, **Crunch**, **Static**, **Combat**, **Dropout** (bad-reception mutes, stutters and garble), **PTT** menu (Click + Tail, Tail Only, Off). Every sound is synthesized in the plugin: no samples |
+| **Tongues** | The voice is cut into its own syllables as you sing and spoken back shuffled, some of them backwards. **Scramble**, **Reverse**, **Speed** (3–16 syllables a second) |
+| **Banshee** | Notes that are loud for the performance set off a driven, pitched-up shriek that climbs while you hold them and rings on afterwards. **Wail** (up to two octaves), **Shriek**, **Tremble** |
+| **Swarm** | Up to 28 detuned insects tuned to the note being sung, shaped by a 16-band vocoder so the words survive. **Density**, **Buzz**, **Scatter** |
+
+**Blending:** Castrato and Hell Spawn shift pitch, so at a partial blend the spectral engine runs separate shifted and unshifted copies of the voice and crossfades them; a half-blended sound is a mix of in-tune voices. Settings from before 2.0 load with each sound at 100% or 0%, and render the same as they did.
 
 ## Effects (middle)
 | Section | What it does |
@@ -37,7 +42,7 @@ The bottom row holds the **Step Sequencer**, **Repeat** and **In / Out**. The ON
 
 | Effect | What it does |
 |---|---|
-| **Step Sequencer** | 16 steps locked to your song's tempo with eight lanes on the same steps, edited one lane at a time (click a tab, click or drag across the steps; double-click or right-click resets a step, **Clear** resets the lane). **Gate**: lit steps cut the volume (the stutter). **Pan**: bounce the voice between the speakers. **Filter**: a resonant low-pass per step for talking sweeps. **Pitch**: ±12 semitones per step. **Sound**: hand a step to Demon, Legion, Castrato, Hell Spawn, War Zone or Clean. **Chance**: how likely a step is to fire. **Ratchet**: retrigger the step 2–4 times. **Reverse**: play the moment before the step backwards. **Rate** = step length (1/4 to 1/32, 1/8T, 1/16T), **Steps** = pattern length, **Depth** = gate depth, **Smooth** = gate/pan/filter edge softness, **Swing** = shuffle (≈67 % = triplet), **Tails** = delay and reverb ring through the gate cuts |
+| **Step Sequencer** | 16 steps locked to your song's tempo with eight lanes on the same steps, edited one lane at a time (click a tab, click or drag across the steps; double-click or right-click resets a step, **Clear** resets the lane). **Gate**: lit steps cut the volume (the stutter). **Pan**: bounce the voice between the speakers. **Filter**: a resonant low-pass per step for talking sweeps. **Pitch**: ±12 semitones per step. **Sound**: hand a step to Demon, Legion, Castrato, Hell Spawn, War Zone, Tongues, Banshee, Swarm or Clean. **Chance**: how likely a step is to fire. **Ratchet**: retrigger the step 2–4 times. **Reverse**: play the moment before the step backwards. **Rate** = step length (1/4 to 1/32, 1/8T, 1/16T), **Steps** = pattern length, **Depth** = gate depth, **Smooth** = gate/pan/filter edge softness, **Swing** = shuffle (≈67 % = triplet), **Tails** = delay and reverb ring through the gate cuts |
 | **Repeat** | The classic "s-s-s-stutter": grabs a tempo-synced slice (1/4 to 1/64) the moment you switch it on and loops it. **Drop** shifts the pitch each repeat (negative = sinking and dying, positive = rising panic) |
 | **In / Out** | Input gain, Dry/Wet, Output, meters |
 
@@ -45,13 +50,17 @@ The grid is offset for the plugin's latency, so every lane lands exactly on your
 
 The voice engine auto-matches loudness, so pitch, formant and whisper changes don't make the level jump. Latency is 2048 samples at 44.1/48 kHz (4096 above 60 kHz) and is reported to the host for delay compensation. Hell Spawn in Lookahead mode adds 0.6 s while it's on, and the Reverb's Reverse switch 1.2 s; the plugin reports the new latency when it changes.
 
-**24 factory presets, grouped by the sound they're built on:**
+**32 factory presets, grouped by the sound they're built on:**
 - Init (Clean)
 - **Demon:** Demon, Hellhound, Possessed, Behind You, The Haunting, Old Witch, Wendigo, Pure Evil
 - **Legion:** Legion, Cult Chant, The Entity, The Drowned, The Summoning
 - **Castrato:** Castrato, Gramophone Seraph, Siren of the Dead, Found Footage
 - **Hell Spawn:** Hell Spawn, Lizzy's Playhouse, Ventriloquist Dummy
 - **War Zone:** War Zone, Last Transmission, Static From Beyond
+- **Tongues:** Tongues, Exorcism
+- **Banshee:** Banshee, Widow's Wail
+- **Swarm:** Swarm, Beelzebub
+- **Blends:** Unholy Choir, The Asylum
 
 Every preset is level-matched and tuned so the words still come through. Changing presets keeps your Input gain.
 
@@ -59,7 +68,7 @@ Every preset is level-matched and tuned so the words still come through. Changin
 - macOS: `~/Library/Application Support/Castle Danger/Possessed/Presets/`
 - Windows: `%APPDATA%\Castle Danger\Possessed\Presets\`
 
-The header's demon eyes react to the signal. They glow, dilate, look around and blink.
+The crest glows with the signal. The window resizes from its bottom right corner, and each song remembers its size.
 
 ## Installer (macOS)
 Possessed has its own installer, separate from the Castle Danger Mix System installer. CI builds
