@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.22)
 # Must come BEFORE project(), or CMake ignores them: universal (Apple Silicon + Intel), macOS 11+
 set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "")
 set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project(POSSESSED VERSION 2.0.0)
+project(POSSESSED VERSION 2.0.1)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -71,3 +71,11 @@ add_executable(possessed_render_reverb test/render_reverb.cpp)
 target_include_directories(possessed_render_reverb PRIVATE Source)
 add_executable(possessed_check_blend test/check_blend.cpp)
 target_include_directories(possessed_check_blend PRIVATE Source)
+
+# Window check: preset menu and every control against every preset (Linux + Xvfb; not built in CI)
+juce_add_console_app(PossessedWindowTest PRODUCT_NAME "PossessedWindowTest")
+set_target_properties(PossessedWindowTest PROPERTIES EXCLUDE_FROM_ALL TRUE)
+target_sources(PossessedWindowTest PRIVATE test/window_test.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp)
+target_compile_definitions(PossessedWindowTest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_MODAL_LOOPS_PERMITTED=1
+    "JucePlugin_VersionString=\"${PROJECT_VERSION}\"" JucePlugin_Name="Possessed")
+target_link_libraries(PossessedWindowTest PRIVATE PossessedAssets juce::juce_audio_utils juce::juce_dsp ${CMAKE_DL_LIBS} PUBLIC juce::juce_recommended_config_flags)

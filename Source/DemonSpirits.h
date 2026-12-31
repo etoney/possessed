@@ -12,6 +12,10 @@
 // So: a noise vocoder turns the voice into a whisper that still says the words, and that whisper is
 // scattered across six muttering spirits, each at its own distance, drifting in and out and panned wide,
 // with a dark feedback path so the murmur lingers after you stop.
+// 2.0.1: on real vocals that was heard as static: pure noise, matched to the voice's full level (which sits in the
+// lows) but placed where the ear is most sensitive, and still hissing between words. Now the spirits mutter with the
+// voice itself, bent out of tune, and the breath is only the edge on it: matched to the voice's own upper range,
+// quicker to follow the syllables, darker on top, and shut when nobody speaks.
 #pragma once
 // Included inside namespace poss in PossessedEngine.h, after its building blocks (SVF, OnePole, DelayLine, Drift, Rng).
 
@@ -33,7 +37,10 @@ public:
             bandW[(size_t) b] = 1.0f + 0.6f * std::exp (-o * o);
         }
         envAtt = 1.0f - std::exp (-1.0f / (float) (sr * 0.003));
-        envRel = 1.0f - std::exp (-1.0f / (float) (sr * 0.035));
+        envRel = 1.0f - std::exp (-1.0f / (float) (sr * 0.014));
+        gateAtt = 1.0f - std::exp (-1.0f / (float) (sr * 0.004)); gateRel = 1.0f - std::exp (-1.0f / (float) (sr * 0.05));
+        gateEnv = 0; voHP.set (sr, 300.0f, 0.7f); voHP.reset(); refHP.set (sr, 400.0f, 0.7f); refHP.reset();
+        airLP.set (sr, 4200.0f); airLP.z = 0;
         levelCoef = 1.0f - std::exp (-1.0f / (float) (sr * 0.25));
         inPow = outPow = 0; matchGain = 1.0f; idle = 1 << 30;
 
@@ -48,7 +55,7 @@ public:
             wander[(size_t) s].setup (sr, 0.21f + 0.09f * (float) s, 0x5EA1u + (uint32_t) s * 7919u);
             tremble[(size_t) s].setup (sr, 4.5f + 0.8f * (float) s, 0x0DDu + (uint32_t) s * 104729u);
             swell[(size_t) s].setup (sr, 0.75f + 0.17f * (float) s, 0xB00u + (uint32_t) s * 15485863u);
-            tone[(size_t) s].set (sr, (s & 1) ? 2400.0f : 6500.0f); // odd spirits mutter darker
+            tone[(size_t) s].set (sr, (s & 1) ? 2000.0f : 4200.0f); // odd spirits mutter darker
             tone[(size_t) s].z = 0;
         }
         fbHP.set (sr, 260.0f); fbLP.set (sr, 4200.0f); fbHP.z = fbLP.z = 0; fb = 0;
@@ -74,11 +81,22 @@ public:
         }
 
         // --- keep the whisper about as loud as the voice that drives it (only adapts while you sing)
-        inPow += (in * in - inPow) * levelCoef;
+        const float ref = refHP.hp (in);
+        inPow += (ref * ref - inPow) * levelCoef;
         outPow += (wh * wh - outPow) * levelCoef;
         if (inPow > 1e-7f && outPow > 1e-12f)
             matchGain += (clampf (std::sqrt (inPow / outPow), 0.05f, 40.0f) - matchGain) * levelCoef * 0.25f;
-        wh *= matchGain;
+        wh = airLP.lp (wh * matchGain);
+
+        // --- shut the breath when the voice stops (an expander against the voice's own recent loudness)
+        {
+            const float a = std::abs (ref);
+            gateEnv += (a - gateEnv) * (a > gateEnv ? gateAtt : gateRel);
+            const float x = gateEnv / (0.35f * std::sqrt (inPow) + 1.0e-4f);
+            wh *= x < 1.0f ? x * x : 1.0f;
+        }
+        // --- what the spirits say: the voice without its chest, with breath around it
+        const float mutter = voHP.hp (in) * kMutter + wh * kBreath;
 
         if (amount <= 1e-4f)
         {
@@ -88,12 +106,12 @@ public:
         }
 
         // --- the crowd: six spirits at different distances, drifting in and out, panned wide
-        crowd.push (wh + fb);
+        crowd.push (mutter + fb);
         float cL = 0.0f, cR = 0.0f, fbSum = 0.0f;
         for (int s = 0; s < kSpirits; ++s)
         {
-            const float d = base[(size_t) s] + wander[(size_t) s].next() * 0.012f * (float) sr
-                                             + tremble[(size_t) s].next() * 0.0004f * (float) sr;
+            const float d = base[(size_t) s] + wander[(size_t) s].next() * 0.030f * (float) sr
+                                             + tremble[(size_t) s].next() * 0.0016f * (float) sr;
             float v = tone[(size_t) s].lp (crowd.read (std::max (2.0f, d)));
             const float g = clampf (0.5f + 1.1f * swell[(size_t) s].next(), 0.0f, 1.0f);
             v *= g * g * (1.0f - 0.07f * (float) s);
@@ -103,7 +121,7 @@ public:
         // dark, band-limited feedback: the murmur keeps circling for a few seconds after the voice stops
         fb = std::tanh (fbLP.lp (fbHP.hp (fbSum)) * 0.5f * amount * 1.4f) / 1.4f;
 
-        const float near = outHP.hp (wh) * 0.4f;          // one whisper right at your ear
+        const float near = outHP.hp (wh) * 0.3f;          // one whisper right at your ear
         const float a = amount * 1.4f;
         outL = (near + cL * 0.7f) * a;
         outR = (near + cR * 0.7f) * a;
@@ -120,5 +138,7 @@ private:
     std::array<float, kSpirits> base {}, panL {}, panR {};
     std::array<Drift, kSpirits> wander, tremble, swell;
     std::array<OnePole, kSpirits> tone;
+    static constexpr float kMutter = 1.0f, kBreath = 0.45f;
+    float gateEnv = 0, gateAtt = 0.01f, gateRel = 0.001f; SVF voHP, refHP; OnePole airLP;
     OnePole fbHP, fbLP; SVF outHP; float fb = 0; int idle = 1 << 30;
 };

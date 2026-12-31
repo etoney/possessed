@@ -163,6 +163,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void selectSound (int index);
+    void selectLoudest();
     void tick() { timerCallback(); }   // headless snapshot tests
 
 private:

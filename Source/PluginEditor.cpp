@@ -423,10 +423,21 @@ PossessedPanel::PossessedPanel (PossessedProcessor& p) : proc (p)
         if (id >= kUserIdBase && id - kUserIdBase < userFiles.size())
         {
             if (! proc.loadUserPreset (userFiles[id - kUserIdBase]))
+            {
                 showMessage ("Couldn't load preset", "That preset file is missing or damaged.");
+                return;
+            }
+            selectLoudest();
         }
         else if (id >= 1 && id <= proc.getNumPrograms())
+        {
             proc.loadProgram (id - 1);
+            // open the card of the sound the preset is built on, so its knobs are the ones you see
+            const juce::String group (poss::factoryPresets()[(size_t) (id - 1)].sound);
+            for (int i = 0; i < (int) sounds.size(); ++i)
+                if (sounds[(size_t) i].title.equalsIgnoreCase (group)) { selectSound (i); return; }
+            selectLoudest(); // a blend
+        }
     };
     presetBox.onChange = [this] { presetBox.onPick (presetBox.getSelectedId()); }; // the < > arrows
     addAndMakeVisible (presetBox);
@@ -447,11 +458,7 @@ PossessedPanel::PossessedPanel (PossessedProcessor& p) : proc (p)
     addChildComponent (updateBadge);
     updateBadge.setFont (fnt::bold (10.5f, 0.05f));
     setSize (kW, kH);
-    // open on the loudest sound in the blend, so there's something to tweak
-    int loudest = 0;
-    for (int i = 1; i < (int) sounds.size(); ++i)
-        if (sounds[(size_t) i].strip->fader.getValue() > sounds[(size_t) loudest].strip->fader.getValue() + 1e-6) loudest = i;
-    selectSound (loudest);
+    selectLoudest();
     startTimerHz (30);
 }
 
@@ -543,7 +550,7 @@ PossessedPanel::Knob* PossessedPanel::makeKnob (const juce::String& id, const ju
     k->slider.lookAndFeelChanged(); // rebuild the value box in our own style
     k->att = std::make_unique<Attach::SliderAttachment> (proc.apvts, id, k->slider);
     k->slider.setTooltip (knobTip (id));
-    k->slider.setTitle (text);
+    k->slider.setTitle (text); k->slider.setComponentID (id);
     if (auto* prm = proc.apvts.getParameter (id))
         k->slider.setDoubleClickReturnValue (true, prm->convertFrom0to1 (prm->getDefaultValue()));
     knobs.push_back (std::move (k));
@@ -605,6 +612,15 @@ void PossessedPanel::selectSound (int index)
     }
     ring.selected = selected; ring.repaint();
     repaint (editArea);
+}
+
+// the window opens on (and blends and your own presets jump to) the loudest sound, so there's something to tweak
+void PossessedPanel::selectLoudest()
+{
+    int loudest = 0;
+    for (int i = 1; i < (int) sounds.size(); ++i)
+        if (sounds[(size_t) i].strip->fader.getValue() > sounds[(size_t) loudest].strip->fader.getValue() + 1e-6) loudest = i;
+    selectSound (loudest);
 }
 
 void PossessedPanel::placeKnob (Knob& k, juce::Rectangle<int> cell, int dial)
@@ -887,7 +903,9 @@ void PresetMenu::showPopup()
                             .withMinimumWidth (getWidth()).withMaximumNumColumns (1).withStandardItemHeight (getHeight()),
                         [safe = juce::Component::SafePointer<PresetMenu> (this)] (int result)
                         {
-                            if (safe == nullptr || result == 0) return;
+                            if (safe == nullptr) return;
+                            safe->hidePopup(); // tells the ComboBox its list has closed; without this it never opens again
+                            if (result == 0) return;
                             if (result == safe->getSelectedId()) { if (safe->onPick) safe->onPick (result); }
                             else safe->setSelectedId (result, juce::sendNotificationSync);
                         });

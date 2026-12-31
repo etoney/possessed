@@ -6,6 +6,11 @@ What changed in each release of Possessed. castledangermusic.com reads this file
 - Under it, a few plain-language lines a musician would care about, one `- ` bullet each.
 - No build, CI or code chores, and nothing that isn't public yet.
 
+## 2.0.1 - 2026-12-31
+- The preset menu works every time. In 2.0.0 it opened once and then stayed shut until you reopened the window.
+- Picking a preset now opens the knobs of the sound it's built on. Before, the panel stayed on the last sound you clicked, so it looked like the preset hadn't changed anything.
+- Demon no longer sounds like static. The Spirits knob used to be mostly hiss on a real vocal; now the ghosts mutter with your own voice, with just a breath around it, and go quiet when you do. Presets and songs that use Spirits will sound cleaner.
+
 ## 2.0.0 - 2026-12-30
 - Blend the sounds: every sound now has its own fader, so you can mix any of them in any amount. The ring around the crest shows the blend.
 - Three new sounds: Tongues shuffles and reverses your syllables, Banshee throws a rising shriek out of your loud notes, and Swarm rebuilds your voice out of buzzing insects. They're in the step sequencer's Sound lane too.
